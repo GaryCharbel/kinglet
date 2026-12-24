@@ -72,11 +72,6 @@ export function parseSpokenDuration(text: unknown): number | null {
   return bounded(part(hours) * 3600 + part(minutes) * 60 + part(seconds));
 }
 
-/** Any duration text shown on the page: clock form first, then spoken. */
-export function parseDurationText(text: unknown): number | null {
-  return parseClockDuration(text) ?? parseSpokenDuration(text);
-}
-
 /** The `t=` start time of a watch address: `125`, `125s`, `2m5s`, `1h2m3s`. */
 export function parseStartTime(text: unknown): number | null {
   const value = tidy(text)?.toLowerCase() ?? '';

@@ -126,11 +126,13 @@ describe('video id', () => {
     ).toBe('VIDEOID0001');
   });
 
-  it('falls back to the watch element last', () => {
+  it("never uses the watch element's own id, which goes stale", () => {
     const doc = loadFixture('watch-playing');
     remove(doc, 'link[rel="canonical"]');
-    expect(read(doc, null).videoId).toBe('VIDEOID0001');
-    expect(read(loadFixture('watch-tampered'), null).videoId).toBeNull();
+    expect(must(doc, 'ytd-watch-flexy').getAttribute('video-id')).toBe(
+      'VIDEOID0001',
+    );
+    expect(read(doc, null)).toMatchObject({ page: 'watch', videoId: null });
   });
 
   it('rejects anything that is not shaped like an id', () => {
