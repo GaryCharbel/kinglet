@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- Hand-written test page: a watch page in theater mode; the player sits in the full-width container. Placeholder text only. The structure is as observed on the live site unless a comment says inferred. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sample title - Sample site</title>
+    <link rel="canonical" href="https://www.youtube.com/watch?v=VIDEOID0001" />
+    <!-- Observed: a second block in the head, without genre or duration. It stays on the first video after in-site navigation and must never be read. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "@id": "https://www.youtube.com/watch?v=VIDEOID0001",
+        "name": "Sample title",
+        "thumbnailUrl": "https://i.ytimg.com/vi/VIDEOID0001/sample.jpg",
+        "uploadDate": "2020-01-01T00:00:00-00:00"
+      }
+    </script>
+  </head>
+  <body>
+    <ytd-app is-watch-page>
+      <div id="masthead-container">
+        <ytd-masthead id="masthead" theater>
+          <yt-searchbox>
+            <input
+              name="search_query"
+              role="combobox"
+              class="ytSearchboxComponentInput"
+              placeholder="Search"
+            />
+          </yt-searchbox>
+        </ytd-masthead>
+      </div>
+      <ytd-miniplayer></ytd-miniplayer>
+      <ytd-page-manager>
+        <ytd-browse page-subtype="home" hidden></ytd-browse>
+        <ytd-watch-flexy
+          video-id="VIDEOID0001"
+          theater
+          full-bleed-player
+          role="main"
+        >
+          <div id="full-bleed-container">
+            <ytd-player id="ytd-player">
+              <div
+                id="movie_player"
+                class="html5-video-player playing-mode"
+                aria-label="Video player"
+              >
+                <div class="html5-video-container">
+                  <video class="video-stream html5-main-video"></video>
+                </div>
+                <!-- Observed: no ad container exists while no ad is served. -->
+                <div class="ytp-chrome-bottom">
+                  <div class="ytp-time-display notranslate">
+                    <span class="ytp-time-current">0:42</span>
+                    <span class="ytp-time-duration">3:33</span>
+                    <!-- Observed: this badge exists on every video and is only rendered on a live one. -->
+                    <button class="ytp-live-badge ytp-button" disabled>
+                      Live
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ytd-player>
+          </div>
+          <div id="columns">
+            <div id="primary">
+              <div id="player-container-outer"></div>
+              <ytd-watch-metadata>
+                <h1>Sample title</h1>
+                <ytd-video-owner-renderer>
+                  <a href="/@sample-channel">Sample channel</a>
+                  <badge-shape aria-label="Verified"></badge-shape>
+                </ytd-video-owner-renderer>
+              </ytd-watch-metadata>
+              <div id="microformat">
+                <player-microformat-renderer>
+                  <!-- Observed: exactly one block here, with these fields in this order (the interaction counts are left out). -->
+                  <script type="application/ld+json">
+                    {
+                      "@context": "https://schema.org",
+                      "@type": "VideoObject",
+                      "description": "Sample description",
+                      "duration": "PT214S",
+                      "embedUrl": "https://www.youtube.com/embed/VIDEOID0001",
+                      "name": "Sample title",
+                      "thumbnailUrl": [
+                        "https://i.ytimg.com/vi/VIDEOID0001/sample.jpg"
+                      ],
+                      "uploadDate": "2020-01-01T00:00:00-00:00",
+                      "@id": "https://www.youtube.com/watch?v=VIDEOID0001",
+                      "genre": "People & Blogs",
+                      "author": "Sample channel"
+                    }
+                  </script>
+                </player-microformat-renderer>
+              </div>
+            </div>
+            <div id="secondary"><div id="secondary-inner"></div></div>
+          </div>
+        </ytd-watch-flexy>
+      </ytd-page-manager>
+    </ytd-app>
+  </body>
+</html>
