@@ -1,0 +1,23 @@
+# Weekly dependency + vulnerability updates. Each update arrives as a PR and
+# must pass CI like any other change. Labels are set here so Dependabot does
+# not create its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    open-pull-requests-limit: 5
+    labels: ["type: build"]
+    commit-message:
+      prefix: build
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    labels: ["type: ci"]
+    commit-message:
+      prefix: ci

@@ -1,4 +1,5 @@
-# Same line endings on every OS, so the format check agrees everywhere.
+# Same line endings on every OS, so the format check agrees everywhere and
+# shell scripts run under bash on Windows too.
 * text=auto eol=lf
 *.ttf binary
 *.png binary

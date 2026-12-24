@@ -1,0 +1,40 @@
+# area: labels applied automatically from the files a PR changes
+# (actions/labeler). type: labels come from the PR title, see pr-metadata.yml.
+#
+# Left without an area on purpose, because they belong to whichever feature
+# the change is for: shared files directly under src/helpers/, generic
+# end-to-end tests directly under tests/e2e/, and tools/ other than tools/art/.
+
+"area: mascot":
+  - changed-files:
+      - any-glob-to-any-file: ["src/mascot/**", "src/ui/**", "src/voice/**", "tests/unit/mascot/**"]
+"area: care":
+  - changed-files:
+      - any-glob-to-any-file: ["src/care/**", "tests/unit/care/**"]
+"area: popup":
+  - changed-files:
+      - any-glob-to-any-file: ["entrypoints/popup/**"]
+"area: settings":
+  - changed-files:
+      - any-glob-to-any-file: ["entrypoints/options/**", "src/storage/**", "tests/unit/storage/**"]
+"area: twitch":
+  - changed-files:
+      - any-glob-to-any-file: ["src/sites/twitch/**", "src/helpers/twitch/**", "src/helpers/**/*twitch*", "tests/unit/**/*twitch*", "tests/e2e/**/*twitch*", "tests/fixtures/**/*twitch*", "tests/unit/**/twitch/**", "tests/e2e/**/twitch/**", "tests/fixtures/**/twitch/**"]
+"area: youtube":
+  - changed-files:
+      - any-glob-to-any-file: ["src/sites/youtube/**", "src/helpers/youtube/**", "src/helpers/**/*youtube*", "tests/unit/**/*youtube*", "tests/e2e/**/*youtube*", "tests/fixtures/**/*youtube*", "tests/unit/**/youtube/**", "tests/e2e/**/youtube/**", "tests/fixtures/**/youtube/**"]
+"area: github":
+  - changed-files:
+      - any-glob-to-any-file: ["src/sites/github/**", "src/helpers/github/**", "src/helpers/**/*github*", "tests/unit/**/*github*", "tests/e2e/**/*github*", "tests/fixtures/**/*github*", "tests/unit/**/github/**", "tests/e2e/**/github/**", "tests/fixtures/**/github/**"]
+"area: coexistence":
+  - changed-files:
+      - any-glob-to-any-file: ["entrypoints/content/**", "entrypoints/content.ts", "tests/e2e/coexistence/**", "tests/e2e/**/*coexistence*"]
+"area: build":
+  - changed-files:
+      - any-glob-to-any-file: ["package.json", "package-lock.json", "wxt.config.ts", "tsconfig*.json", "eslint.config.*", ".prettierrc*", "vitest.config.*", "playwright.config.*", "entrypoints/background.ts", ".gitattributes", ".gitignore"]
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "scripts/**", ".githooks/**", "tests/scripts/**"]
+"area: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["README.md", "docs/**", "tools/art/**"]
