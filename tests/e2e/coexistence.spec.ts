@@ -387,6 +387,50 @@ test('the browser makes no request beyond the pages themselves', async ({
   expect(requests.filter((address) => !allowed(address))).toEqual([]);
 });
 
+test('the service worker sets the off icons, then the normal ones, when the switch is used', async ({
+  kinglet,
+}) => {
+  const id = await extensionId(kinglet);
+  const [worker] = kinglet.serviceWorkers();
+  if (worker === undefined) throw new Error('The service worker is gone.');
+
+  // Record what the worker asks the browser to show. The browser offers no
+  // way to read the current icon back, so this is the only place to look.
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as { kingletIconCalls: string[][] };
+    scope.kingletIconCalls = [];
+    const action = chrome.action;
+    const original = action.setIcon.bind(action);
+    action.setIcon = (details) => {
+      scope.kingletIconCalls.push(Object.values(details.path));
+      return original(details);
+    };
+  });
+  // The worker also sets the icon once when it starts, which can land just
+  // after the recorder is in place, so each step looks at the latest call.
+  const latest = (): Promise<string[] | undefined> =>
+    worker.evaluate(() =>
+      (
+        globalThis as unknown as { kingletIconCalls: string[][] }
+      ).kingletIconCalls.at(-1),
+    );
+  const sizes = [16, 32, 48, 128];
+  const expected = (prefix: string): string[] =>
+    sizes.map((size) => `icon/${prefix}${String(size)}.png`);
+
+  const popup = await kinglet.newPage();
+  await popup.goto(`chrome-extension://${id}/popup.html`);
+  const masterSwitch = popup.getByRole('switch');
+
+  await masterSwitch.click();
+  await expect(masterSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(latest).toEqual(expected('off-'));
+
+  await masterSwitch.click();
+  await expect(masterSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(latest).toEqual(expected(''));
+});
+
 test('the toolbar icon follows the switch without an error', async ({
   kinglet,
 }) => {
