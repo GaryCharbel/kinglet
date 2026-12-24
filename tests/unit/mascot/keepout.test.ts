@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   type BlockedSpan,
   type FreeInterval,
+  type NearestFreeResult,
+  type WalkClip,
   clipWalk,
   freeIntervals,
+  intervalAt,
   nearestFree,
 } from '@/src/mascot/keepout';
 
@@ -267,6 +270,87 @@ describe('freeIntervals', () => {
         interval(600, 1000),
       ]);
     });
+
+    it('treats a margin of negative infinity as zero', () => {
+      expect(freeIntervals(1000, [], 20, -Infinity)).toEqual([
+        interval(10, 990),
+      ]);
+      expect(freeIntervals(1000, [span(400, 600)], 20, -Infinity)).toEqual(
+        freeIntervals(1000, [span(400, 600)], 20, 0),
+      );
+    });
+
+    it('orders spans that both start at negative infinity', () => {
+      const spans = [
+        span(-Infinity, 100),
+        span(-Infinity, 300),
+        span(500, 600),
+      ];
+      const expected = [interval(310, 490), interval(610, 990)];
+      expect(freeIntervals(1000, spans, 20, 0)).toEqual(expected);
+      expect(freeIntervals(1000, [...spans].reverse(), 20, 0)).toEqual(
+        expected,
+      );
+    });
+  });
+
+  describe('a span with its own margin', () => {
+    const own = (start: number, end: number, margin: number): BlockedSpan => ({
+      start,
+      end,
+      margin,
+    });
+
+    it('adds it to the shared margin on both of its sides', () => {
+      expect(freeIntervals(1000, [own(400, 600, 6)], 20, 5)).toEqual([
+        interval(15, 379),
+        interval(621, 985),
+      ]);
+    });
+
+    it('keeps it to that span only', () => {
+      expect(
+        freeIntervals(1000, [own(200, 300, 6), span(600, 700)], 20, 0),
+      ).toEqual([interval(10, 184), interval(316, 590), interval(710, 990)]);
+    });
+
+    it('does not apply it at the floor ends', () => {
+      expect(freeIntervals(1000, [own(-50, 0, 6)], 20, 0)).toEqual([
+        interval(16, 990),
+      ]);
+      expect(freeIntervals(1000, [own(-50, -6, 6)], 20, 0)).toEqual([
+        interval(10, 990),
+      ]);
+    });
+
+    it('needs a gap that fits it', () => {
+      const gap = (width: number) =>
+        freeIntervals(1000, [own(-10, 400, 3), span(400 + width, 1010)], 20, 0);
+      expect(gap(22)).toEqual([]);
+      expect(gap(23)).toEqual([interval(413, 413)]);
+      expect(gap(24)).toEqual([interval(413, 414)]);
+    });
+
+    it('counts a negative or unusable one as zero', () => {
+      const plain = freeIntervals(1000, [span(400, 600)], 20, 5);
+      expect(freeIntervals(1000, [own(400, 600, -6)], 20, 5)).toEqual(plain);
+      expect(freeIntervals(1000, [own(400, 600, -Infinity)], 20, 5)).toEqual(
+        plain,
+      );
+      expect(freeIntervals(1000, [own(400, 600, Number.NaN)], 20, 5)).toEqual(
+        plain,
+      );
+    });
+
+    it('blocks everything when it is infinite', () => {
+      expect(freeIntervals(1000, [own(400, 600, Infinity)], 20, 0)).toEqual([]);
+    });
+
+    it('does not make an empty or inverted span block anything', () => {
+      expect(
+        freeIntervals(1000, [own(500, 500, 50), own(700, 600, 50)], 20, 0),
+      ).toEqual([interval(10, 990)]);
+    });
   });
 });
 
@@ -326,13 +410,51 @@ describe('nearestFree', () => {
     expect(nearestFree(900, point)).toEqual({ kind: 'free', x: 410 });
   });
 
-  it('resolves a position that is not a number to the leftmost point', () => {
-    expect(nearestFree(Number.NaN, two)).toEqual({ kind: 'free', x: 10 });
-    expect(nearestFree(Number.NaN, [...two].reverse())).toEqual({
-      kind: 'free',
-      x: 10,
-    });
+  it('reports no room for a position that is not a number', () => {
+    expect(nearestFree(Number.NaN, two)).toEqual({ kind: 'no-room' });
     expect(nearestFree(Number.NaN, [])).toEqual({ kind: 'no-room' });
+  });
+
+  it('skips an interval with an end that is not a number', () => {
+    const broken = [interval(Number.NaN, 40), interval(60, Number.NaN), ...two];
+    expect(nearestFree(50, broken)).toEqual({ kind: 'free', x: 50 });
+    expect(nearestFree(150, broken)).toEqual({ kind: 'free', x: 100 });
+    expect(nearestFree(50, [interval(Number.NaN, 40)])).toEqual({
+      kind: 'no-room',
+    });
+  });
+});
+
+describe('intervalAt', () => {
+  const two = [interval(10, 100), interval(200, 300)];
+
+  it('returns the interval around a position', () => {
+    expect(intervalAt(50, two)).toEqual(interval(10, 100));
+    expect(intervalAt(250.5, two)).toEqual(interval(200, 300));
+  });
+
+  it('counts both ends as inside', () => {
+    expect(intervalAt(10, two)).toEqual(interval(10, 100));
+    expect(intervalAt(100, two)).toEqual(interval(10, 100));
+    expect(intervalAt(200, two)).toEqual(interval(200, 300));
+    expect(intervalAt(300, two)).toEqual(interval(200, 300));
+  });
+
+  it('returns nothing on blocked ground', () => {
+    expect(intervalAt(9, two)).toBeUndefined();
+    expect(intervalAt(150, two)).toBeUndefined();
+    expect(intervalAt(301, two)).toBeUndefined();
+    expect(intervalAt(50, [])).toBeUndefined();
+  });
+
+  it('returns nothing for a position that is not a number', () => {
+    expect(intervalAt(Number.NaN, two)).toBeUndefined();
+  });
+
+  it('finds a single-point interval only at its point', () => {
+    const point = [interval(410, 410)];
+    expect(intervalAt(410, point)).toEqual(interval(410, 410));
+    expect(intervalAt(410.5, point)).toBeUndefined();
   });
 });
 
@@ -456,6 +578,18 @@ describe('clipWalk', () => {
     });
   });
 
+  it('needs nearestFree first when a position drifted off an end', () => {
+    const drifted = 100.00000000000001;
+    expect(clipWalk(drifted, 50, two).onFreeGround).toBe(false);
+    const settled = nearestFree(drifted, two);
+    expect(settled).toEqual({ kind: 'free', x: 100 });
+    expect(clipWalk(100, 50, two)).toEqual({
+      x: 50,
+      onFreeGround: true,
+      clipped: false,
+    });
+  });
+
   it('stays put when the target is not a number', () => {
     expect(clipWalk(50, Number.NaN, two)).toEqual({
       x: 50,
@@ -466,8 +600,10 @@ describe('clipWalk', () => {
 });
 
 describe('random floors', () => {
+  type Random = () => number;
+
   /** A tiny seeded generator (mulberry32), so every run sees the same cases. */
-  function seeded(seed: number): () => number {
+  function seeded(seed: number): Random {
     let state = seed >>> 0;
     return () => {
       state = (state + 0x6d2b79f5) >>> 0;
@@ -485,167 +621,419 @@ describe('random floors', () => {
     margin: number;
   }
 
-  // Whole-pixel inputs keep every edge on a half-pixel grid, where the sums
-  // are exact, so the checks below can compare without a tolerance.
-  const STEP = 0.5;
+  interface Walk {
+    from: number;
+    to: number;
+  }
 
-  function randomFloor(random: () => number): Floor {
-    const whole = (low: number, high: number) =>
-      low + Math.floor(random() * (high - low + 1));
-    const floorWidth = whole(1, 400);
+  // Every generated input is a multiple of 1/8 px. Half a footprint is then a
+  // multiple of 1/16 px, and so is every edge the module can produce. All of
+  // these are exact in binary, so the checks compare without a tolerance, and
+  // a 1/16 px grid sees every edge: a blocked stretch is at least 1/8 px wide
+  // and always has a grid point strictly inside it.
+  const STEP = 1 / 16;
+  const PAD = 24;
+
+  const whole = (random: Random, low: number, high: number) =>
+    low + Math.floor(random() * (high - low + 1));
+  const eighths = (random: Random, low: number, high: number) =>
+    low + Math.floor(random() * ((high - low) * 8 + 1)) / 8;
+  const atLeastZero = (value: number | undefined) => Math.max(0, value ?? 0);
+
+  const makeSpan = (
+    start: number,
+    end: number,
+    margin: number | undefined,
+  ): BlockedSpan =>
+    margin === undefined ? { start, end } : { start, end, margin };
+
+  function ownMargin(random: Random): number | undefined {
+    const roll = random();
+    if (roll < 0.6) return undefined;
+    if (roll < 0.7) return 0;
+    if (roll < 0.8) return 0 - eighths(random, 0.125, 4);
+    return eighths(random, 0.125, 6);
+  }
+
+  const floorMargin = (random: Random) =>
+    random() < 0.2 ? 0 - eighths(random, 0.125, 5) : eighths(random, 0, 8);
+
+  /** Spans thrown anywhere, as the first version of this test did. */
+  function scatteredFloor(random: Random): Floor {
+    const floorWidth = eighths(random, 0.125, 400);
     const spans: BlockedSpan[] = [];
-    const count = whole(0, 6);
+    const count = whole(random, 0, 6);
     for (let i = 0; i < count; i += 1) {
-      const start = whole(-60, floorWidth + 40);
-      spans.push(span(start, start + whole(1, 160)));
+      const start = eighths(random, -60, floorWidth + 40);
+      spans.push(
+        makeSpan(start, start + eighths(random, 0.125, 160), ownMargin(random)),
+      );
     }
     return {
       floorWidth,
       spans,
-      footprintWidth: whole(0, 60),
-      margin: whole(0, 8),
+      footprintWidth: eighths(random, 0, 60),
+      margin: floorMargin(random),
     };
+  }
+
+  /**
+   * Spans laid out left to right with chosen gaps, so the edge rules are hit
+   * on purpose: gaps that fit exactly, miss by a pixel or an eighth, or have
+   * a pixel or an eighth to spare, between spans and at both floor ends.
+   */
+  function laidOutFloor(random: Random, segments: number, size: number): Floor {
+    const footprintWidth = eighths(random, 0, size);
+    const margin = floorMargin(random);
+    const needed = footprintWidth + 2 * Math.max(0, margin);
+    const gap = (fit: number) => {
+      const roll = random();
+      if (roll < 0.3) return fit;
+      if (roll < 0.42) return Math.max(0, fit - 1);
+      if (roll < 0.5) return Math.max(0, fit - 0.125);
+      if (roll < 0.62) return fit + 1;
+      if (roll < 0.7) return fit + 0.125;
+      return fit + eighths(random, 0, size * 2);
+    };
+
+    const spans: BlockedSpan[] = [];
+    let cursor = 0;
+    let owedToLeft = 0;
+    for (let i = 0; i < segments; i += 1) {
+      const own = ownMargin(random);
+      let start: number;
+      if (i === 0 && random() < 0.3) {
+        start = 0 - eighths(random, 0, 30);
+      } else {
+        cursor += gap(needed + owedToLeft + atLeastZero(own));
+        start = cursor;
+      }
+      cursor += eighths(random, 0.125, size);
+      spans.push(makeSpan(start, cursor, own));
+      owedToLeft = atLeastZero(own);
+    }
+
+    let floorWidth = cursor + gap(needed + owedToLeft);
+    const last = spans.pop();
+    if (last !== undefined) {
+      if (random() < 0.3) {
+        floorWidth = cursor;
+        spans.push(
+          makeSpan(last.start, cursor + eighths(random, 0, 30), last.margin),
+        );
+      } else {
+        spans.push(last);
+      }
+    }
+    return {
+      floorWidth: Math.max(floorWidth, 0.125),
+      spans,
+      footprintWidth,
+      margin,
+    };
+  }
+
+  /** Zero-width and inverted spans, which must block nothing. */
+  function addEmptySpans(random: Random, floor: Floor): void {
+    const count = whole(random, 0, 3);
+    for (let i = 0; i < count; i += 1) {
+      const at = eighths(random, -10, floor.floorWidth + 10);
+      const back = random() < 0.5 ? 0 : eighths(random, 0.125, 30);
+      const margin = random() < 0.5 ? undefined : eighths(random, 0, 6);
+      floor.spans.push(makeSpan(at, at - back, margin));
+    }
+  }
+
+  function shuffle(random: Random, spans: BlockedSpan[]): void {
+    for (let i = spans.length - 1; i > 0; i -= 1) {
+      const j = whole(random, 0, i);
+      const a = spans[i];
+      const b = spans[j];
+      if (a === undefined || b === undefined) continue;
+      spans[i] = b;
+      spans[j] = a;
+    }
+  }
+
+  function randomFloor(random: Random, index: number): Floor {
+    let floor: Floor;
+    if (index % 4 === 0) floor = scatteredFloor(random);
+    else if (index % 4 === 1)
+      floor = laidOutFloor(random, whole(random, 0, 3), 40);
+    else if (index % 4 === 2)
+      floor = laidOutFloor(random, whole(random, 2, 6), 40);
+    else if (index % 8 === 3)
+      floor = laidOutFloor(random, whole(random, 20, 30), 10);
+    else floor = laidOutFloor(random, whole(random, 0, 1), 40);
+    addEmptySpans(random, floor);
+    shuffle(random, floor.spans);
+    return floor;
   }
 
   /** The definition, checked one position at a time. */
   function isClear(x: number, floor: Floor): boolean {
-    const left = x - floor.footprintWidth / 2 - floor.margin;
-    const right = x + floor.footprintWidth / 2 + floor.margin;
-    if (left < 0 || right > floor.floorWidth) return false;
-    return floor.spans.every((s) => right <= s.start || left >= s.end);
+    const reach = floor.footprintWidth / 2 + Math.max(0, floor.margin);
+    if (x - reach < 0 || x + reach > floor.floorWidth) return false;
+    return floor.spans.every((s) => {
+      if (s.end <= s.start) return true;
+      const keep = reach + atLeastZero(s.margin);
+      return x + keep <= s.start || x - keep >= s.end;
+    });
   }
 
-  const inside = (x: number, intervals: readonly FreeInterval[]) =>
-    intervals.some((i) => x >= i.min && x <= i.max);
+  /** One floor, with the answers worked out point by point on the grid. */
+  class Case {
+    readonly free: FreeInterval[];
+    readonly clear: boolean[] = [];
+    readonly clearXs: number[] = [];
+    readonly expected: FreeInterval[] = [];
+    readonly probes: number[] = [];
+    readonly ties: number[] = [];
+    readonly walks: Walk[] = [];
 
-  const floors: Floor[] = [];
-  const random = seeded(20261224);
-  for (let i = 0; i < 400; i += 1) floors.push(randomFloor(random));
-
-  it('produces a useful mix of cases', () => {
-    const counts = floors.map(
-      (f) =>
-        freeIntervals(f.floorWidth, f.spans, f.footprintWidth, f.margin).length,
-    );
-    expect(counts.filter((n) => n === 0).length).toBeGreaterThan(20);
-    expect(counts.filter((n) => n === 1).length).toBeGreaterThan(20);
-    expect(counts.filter((n) => n >= 2).length).toBeGreaterThan(20);
-  });
-
-  it('returns sorted intervals that never overlap', () => {
-    for (const floor of floors) {
-      const free = freeIntervals(
+    constructor(
+      readonly floor: Floor,
+      random: Random,
+    ) {
+      this.free = freeIntervals(
         floor.floorWidth,
         floor.spans,
         floor.footprintWidth,
         floor.margin,
       );
-      free.forEach((current, index) => {
-        expect(current.min).toBeLessThanOrEqual(current.max);
-        const previous = free[index - 1];
-        if (previous !== undefined) {
-          expect(current.min).toBeGreaterThan(previous.max);
+
+      const points = Math.round((floor.floorWidth + 2 * PAD) / STEP);
+      let runStart: number | undefined;
+      for (let k = 0; k <= points; k += 1) {
+        const x = k * STEP - PAD;
+        const clear = isClear(x, floor);
+        this.clear.push(clear);
+        if (clear) {
+          this.clearXs.push(x);
+          runStart ??= x;
+        } else if (runStart !== undefined) {
+          this.expected.push({ min: runStart, max: x - STEP });
+          runStart = undefined;
         }
+      }
+
+      const anywhere = () => eighths(random, -20, floor.floorWidth + 20);
+      for (let i = 0; i < 3; i += 1) this.probes.push(anywhere());
+      this.expected.forEach((current, index) => {
+        const next = this.expected[index + 1];
+        if (next !== undefined) this.ties.push((current.max + next.min) / 2);
+      });
+
+      for (let i = 0; i < 4; i += 1) {
+        const start = anywhere();
+        const landed = nearestFree(start, this.free);
+        const from = i % 2 === 1 && landed.kind === 'free' ? landed.x : start;
+        const to = random() < 0.1 ? from : anywhere();
+        this.walks.push({ from, to });
+      }
+    }
+
+    at(x: number): boolean {
+      return this.clear[Math.round((x + PAD) / STEP)] ?? false;
+    }
+
+    nearest(x: number): NearestFreeResult {
+      let best: number | undefined;
+      for (const candidate of this.clearXs) {
+        if (
+          best === undefined ||
+          Math.abs(candidate - x) < Math.abs(best - x)
+        ) {
+          best = candidate;
+        }
+      }
+      return best === undefined
+        ? { kind: 'no-room' }
+        : { kind: 'free', x: best };
+    }
+
+    ground(x: number): FreeInterval | undefined {
+      return this.at(x)
+        ? this.expected.find((i) => x >= i.min && x <= i.max)
+        : undefined;
+    }
+
+    walk({ from, to }: Walk): WalkClip {
+      if (!this.at(from)) {
+        return { x: from, onFreeGround: false, clipped: from !== to };
+      }
+      const stride = to > from ? STEP : -STEP;
+      let x = from;
+      while (x !== to && this.at(x + stride)) x += stride;
+      return { x, onFreeGround: true, clipped: x !== to };
+    }
+
+    describe(extra: object = {}): string {
+      return JSON.stringify({ ...this.floor, ...extra });
+    }
+  }
+
+  const random = seeded(20261224);
+  const cases: Case[] = [];
+  for (let i = 0; i < 400; i += 1) {
+    cases.push(new Case(randomFloor(random, i), random));
+  }
+
+  it('covers the cases where the edge rules live', () => {
+    const count = (test: (c: Case) => boolean) => cases.filter(test).length;
+    const sum = (of: (c: Case) => number) =>
+      cases.reduce((total, c) => total + of(c), 0);
+    const reach = (c: Case) =>
+      c.floor.footprintWidth / 2 + Math.max(0, c.floor.margin);
+    const point = (i: FreeInterval) => i.min === i.max;
+    const fraction = (value: number) => !Number.isInteger(value);
+    const walks = (test: (c: Case, w: Walk) => boolean) =>
+      sum((c) => c.walks.filter((w) => test(c, w)).length);
+
+    const seen = {
+      noRoom: count((c) => c.expected.length === 0),
+      oneInterval: count((c) => c.expected.length === 1),
+      severalIntervals: count((c) => c.expected.length >= 2),
+      singlePoints: sum((c) => c.expected.filter(point).length),
+      singlePointAtRightEnd: count((c) => {
+        const last = c.expected[c.expected.length - 1];
+        return (
+          last !== undefined &&
+          point(last) &&
+          last.max === c.floor.floorWidth - reach(c)
+        );
+      }),
+      floorFitsExactly: count(
+        (c) =>
+          c.expected.length === 1 && reach(c) === c.floor.floorWidth - reach(c),
+      ),
+      manySpans: count((c) => c.floor.spans.length >= 20),
+      emptySpans: sum(
+        (c) => c.floor.spans.filter((s) => s.end <= s.start).length,
+      ),
+      spansWithOwnMargin: sum(
+        (c) => c.floor.spans.filter((s) => atLeastZero(s.margin) > 0).length,
+      ),
+      negativeMargins: count((c) => c.floor.margin < 0),
+      fractions: count(
+        (c) =>
+          fraction(c.floor.floorWidth) ||
+          fraction(c.floor.footprintWidth) ||
+          c.floor.spans.some((s) => fraction(s.start) || fraction(s.end)),
+      ),
+      ties: sum((c) => c.ties.length),
+      walksOnFreeGround: walks((c, w) => c.at(w.from)),
+      walksFromBlockedGround: walks((c, w) => !c.at(w.from) && w.from !== w.to),
+      walksFromRightEnd: walks((c, w) => c.at(w.from) && !c.at(w.from + STEP)),
+      walksFromLeftEnd: walks((c, w) => c.at(w.from) && !c.at(w.from - STEP)),
+      walksClipped: walks((c, w) => c.at(w.from) && c.walk(w).clipped),
+      walksCompleted: walks(
+        (c, w) => c.at(w.from) && w.from !== w.to && !c.walk(w).clipped,
+      ),
+      walksOfNoLength: walks((_, w) => w.from === w.to),
+    };
+
+    // Floors of what this seed produces, so a change to the generator cannot
+    // quietly empty out the cases the other tests rely on.
+    const atLeast: typeof seen = {
+      noRoom: 25,
+      oneInterval: 60,
+      severalIntervals: 100,
+      singlePoints: 300,
+      singlePointAtRightEnd: 30,
+      floorFitsExactly: 8,
+      manySpans: 40,
+      emptySpans: 300,
+      spansWithOwnMargin: 350,
+      negativeMargins: 35,
+      fractions: 300,
+      ties: 600,
+      walksOnFreeGround: 400,
+      walksFromBlockedGround: 300,
+      walksFromRightEnd: 150,
+      walksFromLeftEnd: 150,
+      walksClipped: 300,
+      walksCompleted: 60,
+      walksOfNoLength: 80,
+    };
+    for (const key of Object.keys(seen) as (keyof typeof seen)[]) {
+      expect(seen[key], key).toBeGreaterThanOrEqual(atLeast[key]);
+    }
+  });
+
+  it('returns exactly the clear ground, sorted and without overlaps', () => {
+    for (const c of cases) {
+      expect(c.free, c.describe()).toEqual(c.expected);
+    }
+  });
+
+  it('keeps the footprint clear at every point inside an interval and misses no clear point outside', () => {
+    for (const c of cases) {
+      const wrong: number[] = [];
+      c.clear.forEach((clear, k) => {
+        const x = k * STEP - PAD;
+        if (c.free.some((i) => x >= i.min && x <= i.max) !== clear) {
+          wrong.push(x);
+        }
+      });
+      expect(wrong, c.describe()).toEqual([]);
+      for (const { min, max } of c.free) {
+        expect(isClear((min + max) / 2, c.floor), c.describe()).toBe(true);
+        expect(isClear(min - STEP, c.floor), c.describe()).toBe(false);
+        expect(isClear(max + STEP, c.floor), c.describe()).toBe(false);
+      }
+    }
+  });
+
+  it('finds the nearest clear position, leftmost on a tie, in any order', () => {
+    for (const c of cases) {
+      const reversed = [...c.free].reverse();
+      for (const x of [...c.probes, ...c.ties]) {
+        const expected = c.nearest(x);
+        expect(nearestFree(x, c.free), c.describe({ x })).toEqual(expected);
+        expect(nearestFree(x, reversed), c.describe({ x })).toEqual(expected);
+      }
+    }
+  });
+
+  it('sends an exact midpoint between two intervals to the left one', () => {
+    for (const c of cases) {
+      c.ties.forEach((x, index) => {
+        const left = c.expected[index];
+        expect(nearestFree(x, c.free), c.describe({ x })).toEqual({
+          kind: 'free',
+          x: left?.max,
+        });
       });
     }
   });
 
-  it('allows exactly the positions that keep the footprint clear', () => {
-    for (const floor of floors) {
-      const free = freeIntervals(
-        floor.floorWidth,
-        floor.spans,
-        floor.footprintWidth,
-        floor.margin,
-      );
-      const mismatches: number[] = [];
-      for (let x = -20; x <= floor.floorWidth + 20; x += STEP) {
-        if (inside(x, free) !== isClear(x, floor)) mismatches.push(x);
+  it('knows which interval a position stands in', () => {
+    for (const c of cases) {
+      for (const { from } of c.walks) {
+        expect(intervalAt(from, c.free), c.describe({ from })).toEqual(
+          c.ground(from),
+        );
       }
-      expect(mismatches, JSON.stringify(floor)).toEqual([]);
-    }
-  });
-
-  it('stops each interval exactly where the clear ground ends', () => {
-    for (const floor of floors) {
-      const free = freeIntervals(
-        floor.floorWidth,
-        floor.spans,
-        floor.footprintWidth,
-        floor.margin,
-      );
-      for (const { min, max } of free) {
-        const context = JSON.stringify({ floor, min, max });
-        expect(isClear(min, floor), context).toBe(true);
-        expect(isClear(max, floor), context).toBe(true);
-        expect(isClear((min + max) / 2, floor), context).toBe(true);
-        expect(isClear(min - STEP, floor), context).toBe(false);
-        expect(isClear(max + STEP, floor), context).toBe(false);
+      for (const { min, max } of c.expected) {
+        expect(intervalAt(min, c.free), c.describe({ min })).toEqual({
+          min,
+          max,
+        });
+        expect(intervalAt(max, c.free), c.describe({ max })).toEqual({
+          min,
+          max,
+        });
       }
     }
   });
 
-  it('finds the nearest clear position, leftmost on a tie', () => {
-    const pick = seeded(7);
-    for (const floor of floors) {
-      const free = freeIntervals(
-        floor.floorWidth,
-        floor.spans,
-        floor.footprintWidth,
-        floor.margin,
-      );
-      const x = Math.floor(pick() * (floor.floorWidth + 80)) - 40;
-
-      let expected: number | undefined;
-      for (let c = -20; c <= floor.floorWidth + 20; c += STEP) {
-        if (!isClear(c, floor)) continue;
-        if (
-          expected === undefined ||
-          Math.abs(c - x) < Math.abs(expected - x)
-        ) {
-          expected = c;
-        }
-      }
-
-      expect(nearestFree(x, free), JSON.stringify({ floor, x })).toEqual(
-        expected === undefined
-          ? { kind: 'no-room' }
-          : { kind: 'free', x: expected },
-      );
-    }
-  });
-
-  it('never walks onto blocked ground', () => {
-    const pick = seeded(11);
-    for (const floor of floors) {
-      const free = freeIntervals(
-        floor.floorWidth,
-        floor.spans,
-        floor.footprintWidth,
-        floor.margin,
-      );
-      const from = Math.floor(pick() * (floor.floorWidth + 80)) - 40;
-      const to = Math.floor(pick() * (floor.floorWidth + 80)) - 40;
-      const walk = clipWalk(from, to, free);
-      const context = JSON.stringify({ floor, from, to });
-
-      expect(walk.onFreeGround, context).toBe(isClear(from, floor));
-      if (!walk.onFreeGround) {
-        expect(walk.x, context).toBe(from);
-        continue;
-      }
-      const low = Math.min(from, walk.x);
-      const high = Math.max(from, walk.x);
-      expect(high, context).toBeLessThanOrEqual(Math.max(from, to));
-      expect(low, context).toBeGreaterThanOrEqual(Math.min(from, to));
-      for (let x = low; x <= high; x += STEP) {
-        expect(isClear(x, floor), context).toBe(true);
-      }
-      if (walk.clipped) {
-        const beyond = walk.x + (to > from ? STEP : -STEP);
-        expect(isClear(beyond, floor), context).toBe(false);
-      } else {
-        expect(walk.x, context).toBe(to);
+  it('walks as far as the clear ground goes and no further', () => {
+    for (const c of cases) {
+      for (const walk of c.walks) {
+        expect(clipWalk(walk.from, walk.to, c.free), c.describe(walk)).toEqual(
+          c.walk(walk),
+        );
       }
     }
   });
