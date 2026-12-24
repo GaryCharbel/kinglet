@@ -45,6 +45,9 @@ declare global {
   // Inside an extension's service worker, where test code is evaluated.
   const chrome: {
     runtime: { getManifest(): { name: string }; reload(): void };
+    action: {
+      setIcon(details: { path: Record<number, string> }): Promise<void>;
+    };
   };
 }
 

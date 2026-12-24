@@ -386,3 +386,53 @@ test('the browser makes no request beyond the pages themselves', async ({
   expect(requests.length).toBeGreaterThan(SITES.length);
   expect(requests.filter((address) => !allowed(address))).toEqual([]);
 });
+
+test('the toolbar icon follows the switch without an error', async ({
+  kinglet,
+}) => {
+  const id = await extensionId(kinglet);
+  const [worker] = kinglet.serviceWorkers();
+  if (worker === undefined) throw new Error('The service worker is gone.');
+  const errors: string[] = [];
+  worker.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  const popup = await kinglet.newPage();
+  await popup.goto(`chrome-extension://${id}/popup.html`);
+  const masterSwitch = popup.getByRole('switch');
+  await masterSwitch.click();
+  await expect(masterSwitch).toHaveAttribute('aria-checked', 'false');
+  await masterSwitch.click();
+  await expect(masterSwitch).toHaveAttribute('aria-checked', 'true');
+  await popup.waitForTimeout(300);
+  expect(errors).toEqual([]);
+
+  // The browser accepts every packaged icon, in both states. (It offers no
+  // way to read back which icon is showing.)
+  for (const prefix of ['', 'off-']) {
+    const failure = await worker.evaluate(
+      (paths) =>
+        chrome.action.setIcon({ path: paths }).then(
+          () => null,
+          (error: unknown) => String(error),
+        ),
+      Object.fromEntries(
+        [16, 32, 48, 128].map((size) => [
+          size,
+          `icon/${prefix}${String(size)}.png`,
+        ]),
+      ),
+    );
+    expect(failure).toBeNull();
+  }
+
+  // A file that is not packaged is refused: the check above is a real one.
+  const missing = await worker.evaluate(() =>
+    chrome.action.setIcon({ path: { 16: 'icon/none.png' } }).then(
+      () => null,
+      (error: unknown) => String(error),
+    ),
+  );
+  expect(missing).not.toBeNull();
+});
