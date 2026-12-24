@@ -45,6 +45,21 @@ export const SELECTORS = {
     fallbacks: [],
     note: 'Canonical address; follows in-site navigation.',
   },
+  player: {
+    primary: '#movie_player',
+    fallbacks: ['.html5-video-player', 'ytd-player#ytd-player'],
+    note: 'Player box. One node, moved between containers on layout change.',
+  },
+  miniplayerHost: {
+    primary: 'ytd-miniplayer',
+    fallbacks: [],
+    note: 'Always in the DOM; holds the player only while minimised.',
+  },
+  theaterContainer: {
+    primary: '#full-bleed-container',
+    fallbacks: [],
+    note: 'Holds the player only in theater mode.',
+  },
 } as const satisfies Record<string, SelectorSpec>;
 
 /** Attribute names read from YouTube elements. */
@@ -55,6 +70,21 @@ export const ATTRIBUTES = {
   isWatchPage: 'is-watch-page',
   /** On a browse page: which kind it is. */
   pageSubtype: 'page-subtype',
+  /** On the watch page root: theater mode. */
+  theater: 'theater',
+  /** On the watch page root: set together with `theater`. */
+  fullBleedPlayer: 'full-bleed-player',
+  /** On the watch page root: fullscreen. Not seen live. */
+  fullscreen: 'fullscreen',
+  /** On the app root: the miniplayer is showing. */
+  miniplayerActive: 'miniplayer-is-active',
+} as const;
+
+/** Class names read from the player box. */
+export const PLAYER_CLASSES = {
+  /** Not seen live. */
+  fullscreen: 'ytp-fullscreen',
+  minimized: 'ytp-player-minimized',
 } as const;
 
 /** Values and patterns that belong to YouTube's addresses and markup. */

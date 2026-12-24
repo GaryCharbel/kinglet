@@ -39,6 +39,26 @@ export function queryFirst(
   return queryAll(root, spec)[0] ?? null;
 }
 
+/**
+ * False for an element inside a `hidden` container. YouTube keeps old pages
+ * in the DOM, hidden, with stale content: those must never be read as live.
+ */
+export function isShown(element: Element): boolean {
+  return attempt(() => element.closest('[hidden]') === null, false);
+}
+
+/** First match that is not inside a hidden container. */
+export function queryFirstShown(
+  root: ParentNode | null,
+  spec: SelectorSpec,
+): Element | null {
+  for (const selector of [spec.primary, ...spec.fallbacks]) {
+    const shown = matches(root, selector).find(isShown);
+    if (shown) return shown;
+  }
+  return null;
+}
+
 export interface Address {
   readonly path: string;
   readonly params: URLSearchParams;

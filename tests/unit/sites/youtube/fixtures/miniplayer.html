@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Hand-written test page: the home page with the miniplayer showing; the watch page is left behind, hidden. Placeholder text only. The structure is as observed on the live site unless a comment says inferred. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sample title - Sample site</title>
+  </head>
+  <body>
+    <ytd-app miniplayer-is-active>
+      <div id="masthead-container">
+        <ytd-masthead id="masthead">
+          <yt-searchbox>
+            <input
+              name="search_query"
+              role="combobox"
+              class="ytSearchboxComponentInput"
+              placeholder="Search"
+            />
+          </yt-searchbox>
+        </ytd-masthead>
+      </div>
+      <!-- Observed: nothing in the miniplayer names the video; only a title and, with a playlist, a position text. The exact nesting around the player is inferred. -->
+      <ytd-miniplayer class="ytdMiniplayerComponentHost">
+        <div class="ytdMiniplayerComponentContent">
+          <ytd-miniplayer-player-container>
+            <div id="player-container">
+              <div
+                id="movie_player"
+                class="html5-video-player playing-mode ytp-player-minimized ytp-xsmall-width-mode"
+                aria-label="Video player"
+              >
+                <video class="video-stream html5-main-video"></video>
+              </div>
+            </div>
+          </ytd-miniplayer-player-container>
+          <h1 class="ytdMiniplayerInfoBarTitle">Sample title</h1>
+          <div class="ytdMiniplayerInfoBarSubtitle">Sample channel</div>
+          <div class="ytdMiniplayerInfoBarPlaylistIndex">•343 / 6224</div>
+        </div>
+        <div class="ytdMiniplayerComponentResizers"></div>
+      </ytd-miniplayer>
+      <ytd-page-manager>
+        <ytd-browse page-subtype="home">
+          <a href="/watch?v=VIDEOID0009">Sample title</a>
+        </ytd-browse>
+        <!-- Observed: the hidden watch page keeps the id and the data of the video that was playing when the miniplayer opened, even after the miniplayer moves on. -->
+        <ytd-watch-flexy video-id="VIDEOID0001" default-layout hidden>
+          <div id="full-bleed-container"></div>
+          <div id="player-container-outer"></div>
+          <ytd-watch-metadata>
+            <h1>Sample title</h1>
+            <ytd-video-owner-renderer>
+              <a href="/@sample-channel">Sample channel</a>
+              <badge-shape aria-label="Verified"></badge-shape>
+            </ytd-video-owner-renderer>
+          </ytd-watch-metadata>
+          <div id="microformat">
+            <player-microformat-renderer>
+              <!-- Observed: exactly one block here, with these fields in this order (the interaction counts are left out). -->
+              <script type="application/ld+json">
+                {
+                  "@context": "https://schema.org",
+                  "@type": "VideoObject",
+                  "description": "Sample description",
+                  "duration": "PT214S",
+                  "embedUrl": "https://www.youtube.com/embed/VIDEOID0001",
+                  "name": "Sample title",
+                  "thumbnailUrl": [
+                    "https://i.ytimg.com/vi/VIDEOID0001/sample.jpg"
+                  ],
+                  "uploadDate": "2020-01-01T00:00:00-00:00",
+                  "@id": "https://www.youtube.com/watch?v=VIDEOID0001",
+                  "genre": "Music",
+                  "author": "Sample channel"
+                }
+              </script>
+            </player-microformat-renderer>
+          </div>
+        </ytd-watch-flexy>
+      </ytd-page-manager>
+    </ytd-app>
+  </body>
+</html>
