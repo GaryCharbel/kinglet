@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Hand-written test page: the first seconds of a hard load: the video already plays in a temporary container and the watch page element does not exist yet. Placeholder text only. The structure is as observed on the live site unless a comment says inferred. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sample title - Sample site</title>
+    <link rel="canonical" href="https://www.youtube.com/watch?v=VIDEOID0001" />
+    <!-- Observed: a second block in the head, without genre or duration. It stays on the first video after in-site navigation and must never be read. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "@id": "https://www.youtube.com/watch?v=VIDEOID0001",
+        "name": "Sample title",
+        "thumbnailUrl": "https://i.ytimg.com/vi/VIDEOID0001/sample.jpg",
+        "uploadDate": "2020-01-01T00:00:00-00:00"
+      }
+    </script>
+  </head>
+  <body>
+    <div id="player">
+      <div id="player-wrap">
+        <div id="player-api">
+          <!-- Observed: these three classes together before the first frame. -->
+          <div
+            id="movie_player"
+            class="html5-video-player playing-mode buffering-mode unstarted-mode"
+            aria-label="Video player"
+          >
+            <video class="video-stream html5-main-video"></video>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ytd-app>
+      <div id="masthead-container">
+        <ytd-masthead id="masthead">
+          <yt-searchbox>
+            <input
+              name="search_query"
+              role="combobox"
+              class="ytSearchboxComponentInput"
+              placeholder="Search"
+            />
+          </yt-searchbox>
+        </ytd-masthead>
+      </div>
+    </ytd-app>
+  </body>
+</html>
