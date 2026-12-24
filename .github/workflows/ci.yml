@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# A newer push to the same pull request replaces the run in progress.
+# Runs on develop and main are never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Format, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Manifest check
+        run: npm run check:manifest
+
+      - name: Network check
+        run: npm run check:network
+
+      - name: Install Chromium for the end-to-end tests
+        run: npx playwright install --with-deps --no-shell chromium
+
+      - name: End-to-end tests
+        run: npm run e2e
+
+      - name: Keep the end-to-end results when they fail
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Package
+        run: npm run zip
+
+      # The package must be the production build: the same checks again on
+      # exactly what was zipped.
+      - name: Check the packaged manifest
+        run: |
+          mkdir -p .output/packaged
+          unzip -q -o .output/kinglet-*-chrome.zip -d .output/packaged
+          node scripts/check-manifest.mjs .output/packaged/manifest.json
+          node scripts/check-network.mjs .output/packaged
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: kinglet-chrome
+          path: .output/kinglet-*-chrome.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Kinglet checks"
+            echo
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| Format, lint, types, unit tests, build, manifest, network, end-to-end, package | ${{ job.status }} |"
+            echo
+            if [ -f .output/chrome-mv3/manifest.json ]; then
+              echo "### Permissions in the built manifest"
+              echo
+              echo '```json'
+              node -e "const m=require('./.output/chrome-mv3/manifest.json');console.log(JSON.stringify({permissions:m.permissions,host_permissions:m.host_permissions,optional_host_permissions:m.optional_host_permissions},null,2))"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The scan lists the pull request's commits.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history for the scan
+
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The single required status check. It passes only when every job above
+  # passed, so branch protection needs to know one name.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [check, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          CHECK: ${{ needs.check.result }}
+          SECRETS: ${{ needs.secrets.result }}
+        run: |
+          echo "check: $CHECK"
+          echo "secrets: $SECRETS"
+          if [ "$CHECK" != "success" ] || [ "$SECRETS" != "success" ]; then
+            echo "::error::A required job did not succeed."
+            exit 1
+          fi
