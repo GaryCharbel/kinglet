@@ -1,0 +1,46 @@
+import { defineConfig } from 'wxt';
+
+import { SITE_MATCHES } from './src/sites/hosts';
+
+/**
+ * End-to-end tests cannot use the real sites, so the `e2e` build mode swaps
+ * the host list for local stand-ins (`twitch.localhost` and so on, served by
+ * the test server). This list exists only in this build-time file: it is
+ * never imported by extension code, the `e2e` build goes to its own output
+ * folder, and `scripts/check-manifest.mjs` fails if a production manifest
+ * contains anything but the real sites.
+ */
+const E2E_MODE = 'e2e';
+const E2E_MATCHES = ['http://*.localhost/*'];
+
+export default defineConfig({
+  // Explicit imports only: every dependency of a file is visible in the file.
+  imports: false,
+
+  manifest: ({ mode }) => ({
+    name: 'Kinglet',
+    description:
+      'A crowned pixel mascot that lives in your browser and does small jobs on Twitch, YouTube and GitHub.',
+    minimum_chrome_version: '157',
+    permissions: ['storage', 'notifications'],
+    host_permissions: mode === E2E_MODE ? E2E_MATCHES : [...SITE_MATCHES],
+    optional_host_permissions: ['<all_urls>'],
+  }),
+
+  vite: () => ({
+    build: {
+      // Vite's preload helper would add a network request and a page-wide
+      // observer to the popup. Extension pages load from disk: not needed.
+      modulePreload: false,
+    },
+  }),
+
+  hooks: {
+    'build:manifestGenerated': (wxt, manifest) => {
+      if (wxt.config.mode !== E2E_MODE) return;
+      for (const script of manifest.content_scripts ?? []) {
+        script.matches = [...E2E_MATCHES];
+      }
+    },
+  },
+});
