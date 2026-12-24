@@ -1,0 +1,33 @@
+# Project docs, the spec and agent instructions are kept locally, not
+# published (README.md is the exception).
+*.md
+!README.md
+
+# Dependencies and build output
+node_modules/
+.output/
+.wxt/
+dist/
+*.zip
+*.crx
+*.pem
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+
+# Local browser profiles and environment
+.chrome-profile/
+web-ext-artifacts/
+.env
+.env.*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc

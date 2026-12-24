@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8F7BE0"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#FF3B3B"/>
+    </marker>
+    <style>
+      .t{fill:#ECE6FF;font-size:16px;font-weight:700}
+      .s{fill:#BBAAF5;font-size:13px}
+      .k{fill:#8F7BE0;font-size:12px;font-weight:700;letter-spacing:2px}
+      .w{fill:#FF3B3B;font-size:12px;font-weight:700;letter-spacing:1px}
+      .box{fill:#140C2C;stroke:#3A2A6B;stroke-width:1.5}
+      .hot{fill:#1B1038;stroke:#8F7BE0;stroke-width:1.5}
+      .ln{stroke:#8F7BE0;stroke-width:2;fill:none}
+      .rd{stroke:#FF3B3B;stroke-width:2;fill:none;stroke-dasharray:6 5}
+      .dash{stroke:#3A2A6B;stroke-width:1.5;fill:none;stroke-dasharray:6 6}
+    </style>
+  </defs>
+
+  <rect width="1200" height="560" rx="18" fill="#0A0622"/>
+
+  <text class="k" x="40"  y="52">THE PAGE</text>
+  <text class="k" x="330" y="52">INSIDE THE TAB (ISOLATED)</text>
+  <text class="k" x="930" y="52">THE BROWSER</text>
+
+  <!-- the page -->
+  <rect class="box" x="40" y="80" width="220" height="300" rx="12"/>
+  <text class="t" x="62" y="114">Twitch · YouTube</text>
+  <text class="t" x="62" y="136">GitHub</text>
+  <text class="s" x="62" y="168">The site, exactly as it is.</text>
+  <text class="s" x="62" y="188">Nothing is added to it,</text>
+  <text class="s" x="62" y="208">moved or restyled.</text>
+  <text class="w" x="62" y="262">ONLY TWO ACTIONS</text>
+  <text class="s" x="62" y="284">collect the Twitch chest</text>
+  <text class="s" x="62" y="304">jump back, when you</text>
+  <text class="s" x="62" y="324">press the button</text>
+
+  <!-- adapter -->
+  <rect class="box" x="330" y="80" width="230" height="110" rx="12"/>
+  <text class="t" x="352" y="114">Site adapter</text>
+  <text class="s" x="352" y="140">reads the page, emits events;</text>
+  <text class="s" x="352" y="160">the only code that knows a site</text>
+
+  <!-- helpers -->
+  <rect class="box" x="630" y="80" width="230" height="110" rx="12"/>
+  <text class="t" x="652" y="114">Helpers</text>
+  <text class="s" x="652" y="140">nine small jobs: decide what</text>
+  <text class="s" x="652" y="160">the mascot should do</text>
+
+  <!-- care -->
+  <rect class="box" x="330" y="270" width="230" height="110" rx="12"/>
+  <text class="t" x="352" y="304">Care</text>
+  <text class="s" x="352" y="330">mood, hunger, treats,</text>
+  <text class="s" x="352" y="350">time-wasters, daily counters</text>
+
+  <!-- mascot -->
+  <rect class="hot" x="630" y="270" width="230" height="110" rx="12"/>
+  <text class="t" x="652" y="304">Mascot engine</text>
+  <text class="s" x="652" y="330">sprite, animation, movement,</text>
+  <text class="s" x="652" y="350">drawn in its own shadow root</text>
+
+  <!-- browser side -->
+  <rect class="box" x="930" y="80" width="230" height="110" rx="12"/>
+  <text class="t" x="952" y="114">Service worker</text>
+  <text class="s" x="952" y="140">notifications, permissions,</text>
+  <text class="s" x="952" y="160">relays events between tabs</text>
+
+  <rect class="box" x="930" y="270" width="230" height="110" rx="12"/>
+  <text class="t" x="952" y="304">Popup · Settings</text>
+  <text class="s" x="952" y="330">switches, mood, today's stats;</text>
+  <text class="s" x="952" y="350">changes apply without a reload</text>
+
+  <!-- storage -->
+  <rect class="box" x="330" y="440" width="830" height="80" rx="12"/>
+  <text class="t" x="352" y="474">Local storage</text>
+  <text class="s" x="352" y="498">settings, mood and counters on this PC only. No network requests, no accounts, no analytics.</text>
+
+  <!-- later companion -->
+  <rect class="dash" x="40" y="440" width="220" height="80" rx="12"/>
+  <text class="t" x="62" y="474">Windows companion</text>
+  <text class="s" x="62" y="498">later, optional, local only</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M260,135 H324" marker-end="url(#a)"/>
+  <text class="s" x="268" y="126">read</text>
+  <path class="ln" d="M560,135 H624" marker-end="url(#a)"/>
+  <path class="ln" d="M745,190 V264" marker-end="url(#a)"/>
+  <path class="ln" d="M560,325 H624" marker-end="url(#a)"/>
+  <path class="ln" d="M860,135 H924" marker-end="url(#a)"/>
+  <path class="rd" d="M630,160 C480,230 360,235 266,290" marker-end="url(#r)"/>
+  <path class="ln" d="M445,380 V434" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln" d="M1045,380 V434" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln" d="M1045,190 V264" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="dash" d="M260,480 H324"/>
+</svg>
