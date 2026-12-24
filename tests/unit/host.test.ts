@@ -103,6 +103,87 @@ describe('host element', () => {
     expect(controller.gaveUp).toBe(false);
   });
 
+  it('counts a removal even when it is noticed by a second mount request', async () => {
+    controller = createHostController(document);
+    controller.mount();
+
+    // The page removes the host, and before the change has settled the
+    // session asks to mount again (the first-install settings write does
+    // this at start; a back/forward-cache restore does it later).
+    for (let removal = 0; removal < MAX_REATTACH; removal += 1) {
+      hosts()[0]?.remove();
+      controller.mount();
+      // Not at once: the look waits for the page to settle, like any other.
+      expect(hosts()).toHaveLength(0);
+      await settle();
+      expect(hosts()).toHaveLength(1);
+    }
+    hosts()[0]?.remove();
+    controller.mount();
+    await settle();
+
+    expect(hosts()).toHaveLength(0);
+    expect(controller.gaveUp).toBe(true);
+  });
+
+  it('spends one return, not two, when a second mount request lands inside a burst', async () => {
+    controller = createHostController(document);
+    controller.mount();
+
+    hosts()[0]?.remove();
+    controller.mount();
+    await vi.advanceTimersByTimeAsync(SETTLE_MS / 2);
+    expect(hosts()).toHaveLength(0);
+    await settle();
+    expect(hosts()).toHaveLength(1);
+
+    // One return was spent: exactly MAX_REATTACH - 1 are left.
+    for (let removal = 1; removal < MAX_REATTACH; removal += 1) {
+      hosts()[0]?.remove();
+      await settle();
+      expect(hosts()).toHaveLength(1);
+    }
+    hosts()[0]?.remove();
+    await settle();
+    expect(controller.gaveUp).toBe(true);
+  });
+
+  it('does not look in a hidden tab when asked to mount again, and counts it on return', async () => {
+    controller = createHostController(document);
+    controller.mount();
+    controller.pause();
+
+    hosts()[0]?.remove();
+    controller.mount();
+    await settle();
+    expect(hosts()).toHaveLength(0);
+
+    controller.resume();
+    expect(hosts()).toHaveLength(1);
+    for (let removal = 1; removal < MAX_REATTACH; removal += 1) {
+      hosts()[0]?.remove();
+      await settle();
+    }
+    hosts()[0]?.remove();
+    await settle();
+    expect(controller.gaveUp).toBe(true);
+  });
+
+  it('mounting again after an unmount spends nothing', async () => {
+    controller = createHostController(document);
+    controller.mount();
+    controller.unmount();
+    controller.mount();
+    expect(hosts()).toHaveLength(1);
+
+    for (let removal = 0; removal < MAX_REATTACH; removal += 1) {
+      hosts()[0]?.remove();
+      await settle();
+      expect(hosts()).toHaveLength(1);
+    }
+    expect(controller.gaveUp).toBe(false);
+  });
+
   it(`gives up after being removed ${MAX_REATTACH + 1} times`, async () => {
     controller = createHostController(document);
     controller.mount();
