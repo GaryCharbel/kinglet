@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "wxt",
@@ -20,10 +20,11 @@
     "check:manifest": "node scripts/check-manifest.mjs",
     "check:network": "node scripts/check-network.mjs",
     "check:icons": "node scripts/check-icons.mjs",
+    "check:art": "node scripts/check-art.mjs",
     "e2e": "npm run build:e2e && playwright test",
     "frames": "npm run build:e2e && node scripts/popup-frames.mjs",
     "zip": "wxt zip",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:manifest && npm run check:icons && npm run check:network && npm run e2e && npm run zip"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run check:art && npm run build && npm run check:manifest && npm run check:icons && npm run check:network && npm run e2e && npm run zip"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -24,8 +24,21 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 22.x
           cache: npm
+
+      # The art check loads TypeScript sources directly, which needs Node
+      # 22.18 or newer (package.json "engines"). Checked, not assumed.
+      - name: Require Node 22.18 or newer
+        run: |
+          node -e "
+            const [major, minor] = process.versions.node.split('.').map(Number);
+            if (major < 22 || (major === 22 && minor < 18)) {
+              console.error('::error::This job needs Node 22.18 or newer but got ' + process.versions.node + '. Raise node-version in .github/workflows/ci.yml.');
+              process.exit(1);
+            }
+            console.log('Node ' + process.versions.node + ' is new enough.');
+          "
 
       - name: Install dependencies
         run: npm ci
@@ -53,6 +66,9 @@ jobs:
 
       - name: Icon check
         run: npm run check:icons
+
+      - name: Art check
+        run: npm run check:art
 
       - name: Network check
         run: npm run check:network
