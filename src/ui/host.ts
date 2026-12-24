@@ -209,12 +209,12 @@ export function createHostController(
       if (host?.isConnected) return;
       if (removedByOthers) {
         // Asked to mount again while already wanted, and the host is gone:
-        // something else took it out. That is a removal like any other and
-        // is counted, so a second request cannot hand out a free return.
-        // In a hidden tab the look waits for `resume`.
+        // something else took it out. That is a removal like any other: it
+        // is looked at once the page has settled and it is counted, so a
+        // second request cannot hand out a free or an early return. In a
+        // hidden tab the look waits for `resume`.
         if (paused) return;
-        if (settling !== undefined) view.clearTimeout(settling);
-        settle();
+        onPageChanged();
         return;
       }
       attach();
