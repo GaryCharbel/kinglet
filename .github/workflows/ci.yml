@@ -51,6 +51,9 @@ jobs:
       - name: Manifest check
         run: npm run check:manifest
 
+      - name: Icon check
+        run: npm run check:icons
+
       - name: Network check
         run: npm run check:network
 

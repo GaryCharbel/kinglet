@@ -19,9 +19,10 @@
     "build:e2e": "wxt build --mode e2e",
     "check:manifest": "node scripts/check-manifest.mjs",
     "check:network": "node scripts/check-network.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
     "e2e": "npm run build:e2e && playwright test",
     "zip": "wxt zip",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:manifest && npm run check:network && npm run e2e && npm run zip"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:manifest && npm run check:icons && npm run check:network && npm run e2e && npm run zip"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
