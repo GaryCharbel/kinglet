@@ -54,8 +54,26 @@ jobs:
       - name: Network check
         run: npm run check:network
 
+      # The test browser is a large download: keep it between runs, keyed on
+      # the Playwright version that decides which browser build is used.
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the test browser
+        id: browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
       - name: Install Chromium for the end-to-end tests
+        if: steps.browser.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps --no-shell chromium
+
+      - name: Install the system libraries Chromium needs
+        if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: End-to-end tests
         run: npm run e2e
@@ -102,10 +120,10 @@ jobs:
             echo "| Format, lint, types, unit tests, build, manifest, network, end-to-end, package | ${{ job.status }} |"
             echo
             if [ -f .output/chrome-mv3/manifest.json ]; then
-              echo "### Permissions in the built manifest"
+              echo "### What the built manifest asks for"
               echo
               echo '```json'
-              node -e "const m=require('./.output/chrome-mv3/manifest.json');console.log(JSON.stringify({permissions:m.permissions,host_permissions:m.host_permissions,optional_host_permissions:m.optional_host_permissions},null,2))"
+              node -e "const m=require('./.output/chrome-mv3/manifest.json');console.log(JSON.stringify({permissions:m.permissions,host_permissions:m.host_permissions,optional_host_permissions:m.optional_host_permissions,content_security_policy:m.content_security_policy,minimum_chrome_version:m.minimum_chrome_version},null,2))"
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -126,6 +144,8 @@ jobs:
       - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Findings fail the job; they are not also posted as comments.
+          GITLEAKS_ENABLE_COMMENTS: false
 
   # The single required status check. It passes only when every job above
   # passed, so branch protection needs to know one name.
