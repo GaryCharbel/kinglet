@@ -24,8 +24,8 @@ export const HAPPINESS_DRIFT_PER_HOUR = 2;
 /** Hunger gained per hour of drift. */
 export const HUNGER_DRIFT_PER_HOUR = 4;
 
-/** Longest gap one drift step counts, so a long absence only causes a sulk. */
-export const MAX_DRIFT_GAP_MS = 12 * 60 * 60 * 1000;
+/** Most drift time counted since the last accepted pet or treat: neglect ends in a sulk and gets no worse. */
+export const MAX_NEGLECT_MS = 24 * 60 * 60 * 1000;
 
 /** Happiness gained from one accepted pet. */
 export const PET_HAPPINESS = 8;
@@ -44,6 +44,9 @@ export const FULL_BELOW_HUNGER = 10;
 
 /** Treats granted once per local day. */
 export const DAILY_ALLOWANCE = 3;
+
+/** Days the local date can step back through timezone travel; further back means the clock was corrected. */
+export const ALLOWANCE_TRAVEL_DAYS = 2;
 
 /** Treats granted when a bonus chest is collected. */
 export const CHEST_TREATS = 1;
