@@ -32,3 +32,6 @@ Thumbs.db
 desktop.ini
 __pycache__/
 *.pyc
+
+# Pictures rendered for pull requests (npm run frames)
+.review-frames/

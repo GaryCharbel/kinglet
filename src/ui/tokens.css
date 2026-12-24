@@ -1,0 +1,33 @@
+/*
+ * Design tokens: the one place colours, spacing and sizes are defined.
+ * `:root` serves the popup and settings pages. On web pages the tokens are
+ * set on an element inside the shadow root (`.kinglet-tokens`), never on the
+ * host itself, so no rule on the page can replace their values.
+ */
+:root,
+.kinglet-tokens {
+  --k-bg: #0a0622;
+  --k-surface: #140c2c;
+  --k-surface-raised: #1b1038;
+  --k-edge: #3a2a6b;
+  --k-accent: #8f7be0;
+  --k-text-soft: #bbaaf5;
+  --k-text: #ece6ff;
+  --k-live: #ff3b3b;
+
+  --k-space-1: 4px;
+  --k-space-2: 8px;
+  --k-space-3: 12px;
+  --k-space-4: 16px;
+  --k-space-5: 24px;
+
+  --k-radius: 10px;
+  --k-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+
+  --k-font-pixel: 'Silkscreen', ui-monospace, monospace;
+  --k-font-body: system-ui, 'Segoe UI', sans-serif;
+
+  --k-text-size: 13px;
+  --k-title-size: 16px;
+  --k-focus-ring: 2px solid var(--k-text);
+}

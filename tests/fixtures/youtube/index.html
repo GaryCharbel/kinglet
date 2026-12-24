@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stand-in for a YouTube watch page</title>
+    <link rel="stylesheet" href="/shared/page.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Video</h1>
+      <div class="player" data-role="player"></div>
+      <input id="search" type="text" aria-label="Search" />
+      <p id="removable">A line another extension removes.</p>
+    </main>
+    <div class="bottom-bar">
+      <button id="bottom-button" type="button" data-probe-click>
+        Bottom button
+      </button>
+    </div>
+    <script src="/shared/probe.js"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+# Build output and generated files
+.output/
+.wxt/
+node_modules/
+coverage/
+test-results/
+.review-frames/
+playwright-report/
+package-lock.json
+
+# Not formatted by Prettier
+*.md
+docs/
+tools/
+public/

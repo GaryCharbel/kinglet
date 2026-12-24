@@ -1,0 +1,41 @@
+{
+  "name": "kinglet",
+  "description": "A crowned pixel mascot that lives in your browser.",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "postinstall": "wxt prepare",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "wxt build",
+    "build:e2e": "wxt build --mode e2e",
+    "check:manifest": "node scripts/check-manifest.mjs",
+    "check:network": "node scripts/check-network.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
+    "e2e": "npm run build:e2e && playwright test",
+    "frames": "npm run build:e2e && node scripts/popup-frames.mjs",
+    "zip": "wxt zip",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:manifest && npm run check:icons && npm run check:network && npm run e2e && npm run zip"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

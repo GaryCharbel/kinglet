@@ -1,7 +1,6 @@
-# Text files are stored with LF and checked out in the platform's style;
-# shell scripts always stay LF so they run under bash on Windows too.
-* text=auto
-*.sh text eol=lf
+# Same line endings on every OS, so the format check agrees everywhere and
+# shell scripts run under bash on Windows too.
+* text=auto eol=lf
+*.ttf binary
 *.png binary
 *.gif binary
-*.ttf binary

@@ -1,0 +1,77 @@
+{
+  "about": "Approved icon artwork. Each entry pins the SHA-256 of the icon's decoded RGBA pixels; tools/art/gen_icons.py writes an icon only when its drawing matches, and scripts/check-icons.mjs fails when a shipped file does not.",
+  "icons": [
+    {
+      "file": "16.png",
+      "size": 16,
+      "direction": "A",
+      "variant": "on",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "28b6c817345e2a0221321d66b8455c22e9bc5aacca5aae628a37b11f5dbb360d"
+    },
+    {
+      "file": "32.png",
+      "size": 32,
+      "direction": "A",
+      "variant": "on",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "f6aa68475089043e0f28b01177cf4196bfd11658ea7e2c8ffd587bcc198065d6"
+    },
+    {
+      "file": "48.png",
+      "size": 48,
+      "direction": "A",
+      "variant": "on",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "333b5501c4c2eb862e78d35a5fd97ddd1a72a5e581b0a930e4c9f339223469c8"
+    },
+    {
+      "file": "128.png",
+      "size": 128,
+      "direction": "B",
+      "variant": "on",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "3a89fcabe800334d76653e77f93624a10f2c22fb7d3c7bda3a01a53c1366a6e1"
+    },
+    {
+      "file": "off-16.png",
+      "size": 16,
+      "direction": "A",
+      "variant": "off",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "3bd3e12c576ecb33016d4b821e43ddf5604765496eae7ad1c10f7f6a337ca7c7"
+    },
+    {
+      "file": "off-32.png",
+      "size": 32,
+      "direction": "A",
+      "variant": "off",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "3da614d8e0a97f3a8cbac3f9c10f3dada0613eb2b0adfb6193b011f67353370a"
+    },
+    {
+      "file": "off-48.png",
+      "size": 48,
+      "direction": "A",
+      "variant": "off",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "550ba559c204974089dfc19aeb6d84ad858ceda8e4904ef01f4d45c3fccd5da7"
+    },
+    {
+      "file": "off-128.png",
+      "size": 128,
+      "direction": "B",
+      "variant": "off",
+      "status": "approved",
+      "approved": "2026-12-24",
+      "sha256": "d855bb0d76289c747bf8f556fb28598515fa04ec4c5f5d8e10fba8a6847e34fe"
+    }
+  ]
+}
