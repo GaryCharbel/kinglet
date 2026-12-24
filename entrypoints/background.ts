@@ -11,4 +11,9 @@ export default defineBackground(() => {
       console.error('[kinglet] could not write the default settings', error);
     });
   });
+
+  // Each page holds a link to the background. Nothing is sent over it: when
+  // the extension is updated, switched off or removed the link closes, and
+  // that is how a page learns it must clean up.
+  browser.runtime.onConnect.addListener(() => undefined);
 });

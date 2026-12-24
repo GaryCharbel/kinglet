@@ -110,6 +110,46 @@ describe('host element', () => {
     expect(controller.gaveUp).toBe(false);
   });
 
+  it('never leaves two hosts: a leftover one is replaced', () => {
+    const leftover = document.createElement(HOST_TAG);
+    document.documentElement.append(leftover);
+
+    controller = createHostController(document);
+    controller.mount();
+
+    expect(hosts()).toHaveLength(1);
+    expect(hosts()[0]).not.toBe(leftover);
+  });
+
+  it('removes itself for good when its extension is gone', async () => {
+    let valid = true;
+    controller = createHostController(document, { isValid: () => valid });
+    controller.mount();
+
+    valid = false;
+    hosts()[0]?.remove();
+    await settle();
+
+    expect(hosts()).toHaveLength(0);
+    controller.mount();
+    expect(hosts()).toHaveLength(0);
+  });
+
+  it('keeps its design tokens on an inner element, not on the host', () => {
+    controller = createHostController(document);
+    controller.mount();
+    const host = hosts()[0] as HTMLElement;
+    const stage = host.shadowRoot?.querySelector('.stage');
+
+    expect(stage?.classList.contains('kinglet-tokens')).toBe(true);
+    const css = host.shadowRoot?.adoptedStyleSheets
+      .flatMap((sheet) => [...sheet.cssRules])
+      .map((rule) => rule.cssText)
+      .join('\n');
+    expect(css).toContain('.kinglet-tokens');
+    expect(css).not.toContain(':host');
+  });
+
   it('removes the host and stays away once destroyed', () => {
     controller = createHostController(document);
     controller.mount();

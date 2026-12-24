@@ -17,7 +17,7 @@ export const MAX_REATTACH = 3;
  * Inline and `!important` so no page or extension stylesheet can restyle the
  * host. `all: initial` comes first: the later declarations override it.
  */
-const HOST_STYLE: ReadonlyArray<readonly [string, string]> = [
+const HOST_STYLE: readonly (readonly [string, string])[] = [
   ['all', 'initial'],
   ['position', 'fixed'],
   ['inset', '0'],
@@ -28,7 +28,8 @@ const HOST_STYLE: ReadonlyArray<readonly [string, string]> = [
 
 /*
  * The stage resets every inherited property again, so nothing styled on the
- * page (fonts, colours, direction) flows into what is drawn here.
+ * page (fonts, colours, direction) flows into what is drawn here. It also
+ * carries the design tokens (see tokens.css).
  */
 const STAGE_CSS = `
 .stage {
@@ -56,7 +57,17 @@ export interface HostController {
   readonly gaveUp: boolean;
 }
 
+export interface HostOptions {
+  /**
+   * Asked every time the page changes under the host. When it answers
+   * false (the extension was updated, switched off or removed) the host
+   * takes itself off the page for good.
+   */
+  isValid?: () => boolean;
+}
+
 function buildHost(doc: Document): HTMLElement {
+  const view = doc.defaultView ?? globalThis;
   const host = doc.createElement(HOST_TAG);
   host.setAttribute('aria-hidden', 'true');
   for (const [property, value] of HOST_STYLE) {
@@ -64,17 +75,21 @@ function buildHost(doc: Document): HTMLElement {
   }
 
   const root = host.attachShadow({ mode: 'open' });
-  const sheet = new (doc.defaultView ?? globalThis).CSSStyleSheet();
+  const sheet = new view.CSSStyleSheet();
   sheet.replaceSync(`${tokens}\n${STAGE_CSS}`);
   root.adoptedStyleSheets = [sheet];
 
   const stage = doc.createElement('div');
-  stage.className = 'stage';
+  stage.className = 'stage kinglet-tokens';
   root.append(stage);
   return host;
 }
 
-export function createHostController(doc: Document): HostController {
+export function createHostController(
+  doc: Document,
+  options: HostOptions = {},
+): HostController {
+  const view = doc.defaultView ?? globalThis;
   let host: HTMLElement | null = null;
   let wanted = false;
   let reattached = 0;
@@ -87,13 +102,45 @@ export function createHostController(doc: Document): HostController {
     observer = null;
   };
 
+  /** Never two hosts: a leftover from an older copy of the script goes. */
+  const removeOthers = (): void => {
+    for (const other of doc.querySelectorAll(HOST_TAG)) {
+      if (other !== host) other.remove();
+    }
+  };
+
   const attach = (): void => {
     host ??= buildHost(doc);
+    removeOthers();
     doc.documentElement.append(host);
   };
 
-  const onRootChanged = (): void => {
-    if (!wanted || host === null || host.isConnected) return;
+  const destroy = (): void => {
+    wanted = false;
+    stopWatching();
+    host?.remove();
+    host = null;
+    destroyed = true;
+  };
+
+  const watch = (): void => {
+    if (observer === null) return;
+    // Two narrow targets, direct children only: the root element, to notice
+    // the host being removed, and the document, to notice the root element
+    // itself being replaced.
+    observer.observe(doc, { childList: true });
+    observer.observe(doc.documentElement, { childList: true });
+  };
+
+  const onPageChanged = (): void => {
+    if (options.isValid !== undefined && !options.isValid()) {
+      destroy();
+      return;
+    }
+    if (!wanted || host === null) return;
+    // The page may have swapped its root element: keep watching the new one.
+    watch();
+    if (host.isConnected) return;
     if (reattached >= MAX_REATTACH) {
       gaveUp = true;
       wanted = false;
@@ -106,11 +153,8 @@ export function createHostController(doc: Document): HostController {
 
   const startWatching = (): void => {
     if (observer !== null) return;
-    const Observer = (doc.defaultView ?? globalThis).MutationObserver;
-    // Direct children of the root element only: the narrowest scope that
-    // still notices the host being removed.
-    observer = new Observer(onRootChanged);
-    observer.observe(doc.documentElement, { childList: true });
+    observer = new view.MutationObserver(onPageChanged);
+    watch();
   };
 
   return {
@@ -126,11 +170,7 @@ export function createHostController(doc: Document): HostController {
       stopWatching();
       host?.remove();
     },
-    destroy() {
-      this.unmount();
-      host = null;
-      destroyed = true;
-    },
+    destroy,
     get mounted() {
       return host?.isConnected ?? false;
     },
