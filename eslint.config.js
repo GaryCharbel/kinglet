@@ -85,5 +85,11 @@ export default tseslint.config(
     files: ['tests/e2e/rival-extension/**/*.js', 'tests/fixtures/**/*.js'],
     languageOptions: { globals: globals.browser, sourceType: 'script' },
   },
+  {
+    // Playwright reads a fixture's dependencies from its first parameter,
+    // which must be written as an object pattern even when it is empty.
+    files: ['tests/e2e/fixtures.ts'],
+    rules: { 'no-empty-pattern': 'off' },
+  },
   prettier,
 );

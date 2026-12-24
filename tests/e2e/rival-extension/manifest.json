@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Rival test extension",
+  "description": "Test-only: rearranges and restyles pages the way other extensions do.",
+  "version": "1.0.0",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*.localhost/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
