@@ -4,11 +4,15 @@
  * and no web address beyond the short list below.
  *
  * This is a text scan, so it is deliberately strict: a request API named
- * anywhere in the build fails, even inside a string or dead code.
+ * anywhere in the build fails, even inside a string or dead code. It cannot
+ * prove the absence of every possible request (an address assembled at run
+ * time would pass), which is why the end-to-end tests also watch the
+ * browser's real requests and extension pages ship a policy with no
+ * `connect-src`.
  *
  * Usage: node scripts/check-network.mjs [build folder]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,12 +40,26 @@ export const INERT_EXTENSIONS = [
   '.txt',
 ];
 
+/** Named anywhere in a scanned file, each of these fails the check. */
 export const FORBIDDEN_APIS = [
-  { name: 'fetch', pattern: /\bfetch\s*\(/g },
+  { name: 'fetch', pattern: /\bfetch\b/g },
   { name: 'XMLHttpRequest', pattern: /\bXMLHttpRequest\b/g },
   { name: 'WebSocket', pattern: /\bWebSocket\b/g },
+  { name: 'WebTransport', pattern: /\bWebTransport\b/g },
+  { name: 'RTCPeerConnection', pattern: /\bRTCPeerConnection\b/g },
   { name: 'sendBeacon', pattern: /\bsendBeacon\b/g },
   { name: 'EventSource', pattern: /\bEventSource\b/g },
+  { name: 'importScripts', pattern: /\bimportScripts\b/g },
+  // An image object loads whatever address its `src` is given, and nothing
+  // in the extension needs one: pictures come from packaged files in CSS or
+  // in <img> elements.
+  { name: 'new Image()', pattern: /\bnew\s+Image\s*\(/g },
+  // Messaging another extension: `connect` or `sendMessage` whose first
+  // argument is an extension id (32 letters a to p).
+  {
+    name: 'a message to another extension',
+    pattern: /\b(?:connect|sendMessage)\s*\(\s*["'`][a-p]{32}["'`]/g,
+  },
 ];
 
 /**
@@ -62,6 +80,17 @@ export const ALLOWED_URLS = [
 
 const URL_PATTERN = /\b(?:https?|wss?|ftp):\/\/[^\s"'`<>()\\]+/g;
 
+/**
+ * An address with no scheme ("//host/file") takes the page's scheme. In
+ * markup and stylesheets it loads a remote file just like a full address.
+ */
+const SCHEMELESS_PATTERNS = [
+  /\b(?:src|href|srcset|action|poster|data)\s*=\s*["']?\s*\/\/[^\s"'<>]+/gi,
+  /\burl\(\s*["']?\s*\/\/[^\s"')]+/gi,
+  /@import\s+["']\s*\/\/[^\s"']+/gi,
+];
+const MARKUP_EXTENSIONS = ['.html', '.css', '.svg'];
+
 /** Returns the findings for one file's text. */
 export function scanText(file, text) {
   const findings = [];
@@ -76,6 +105,15 @@ export function scanText(file, text) {
       findings.push(`${file}: contains the address ${url}`);
     }
   }
+  if (MARKUP_EXTENSIONS.includes(extname(file).toLowerCase())) {
+    for (const pattern of SCHEMELESS_PATTERNS) {
+      for (const [match] of text.matchAll(pattern)) {
+        findings.push(
+          `${file}: loads from an address with no scheme: ${match}`,
+        );
+      }
+    }
+  }
   return findings;
 }
 
@@ -86,9 +124,47 @@ function walk(dir) {
   });
 }
 
+/**
+ * The folder must be a whole extension: a manifest, and the background and
+ * content scripts it names. An empty or half-built folder has nothing to
+ * find, and must not pass for that reason.
+ */
+function checkComplete(dir) {
+  const findings = [];
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  } catch {
+    return ['manifest.json: is missing or unreadable; this is not a build'];
+  }
+  const needed = [];
+  const worker = manifest?.background?.service_worker;
+  if (typeof worker === 'string') needed.push(worker);
+  else findings.push('manifest.json: names no background script');
+
+  const scripts = Array.isArray(manifest?.content_scripts)
+    ? manifest.content_scripts.flatMap((entry) =>
+        Array.isArray(entry?.js) ? entry.js : [],
+      )
+    : [];
+  if (scripts.length === 0) {
+    findings.push('manifest.json: names no content script');
+  }
+  needed.push(...scripts);
+
+  for (const file of needed) {
+    if (typeof file !== 'string' || !existsSync(join(dir, file))) {
+      findings.push(
+        `${String(file)}: named in the manifest but not in the build`,
+      );
+    }
+  }
+  return findings;
+}
+
 /** Scans a build folder. Returns the findings and how many files were read. */
 export function scanBuild(dir) {
-  const findings = [];
+  const findings = checkComplete(dir);
   let scanned = 0;
   for (const path of walk(dir)) {
     const file = relative(dir, path).replaceAll('\\', '/');
@@ -114,10 +190,6 @@ function main() {
     console.error(
       `Network check: could not read ${dir}. Run "npm run build" first.\n${error.message}`,
     );
-    process.exit(1);
-  }
-  if (result.scanned === 0) {
-    console.error(`Network check: no files to scan in ${dir}.`);
     process.exit(1);
   }
   if (result.findings.length > 0) {
