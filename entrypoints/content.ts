@@ -8,6 +8,9 @@ export default defineContentScript({
   matches: [...SITE_MATCHES],
   runAt: 'document_idle',
   world: 'ISOLATED',
+  // The framework would otherwise post a "started" message into the page on
+  // every load, where any page script could read it.
+  noScriptStartedPostMessage: true,
 
   async main(ctx) {
     const host = createHostController(document);

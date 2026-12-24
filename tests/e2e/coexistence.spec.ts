@@ -10,10 +10,18 @@ import {
   test,
 } from './fixtures';
 
+interface KeyEntry {
+  type: 'keydown' | 'keyup';
+  key: string;
+  prevented: boolean;
+  preventedLater: boolean | null;
+}
+
 interface Probe {
   loadId: string;
-  keys: { key: string; prevented: boolean }[];
+  keys: KeyEntry[];
   clicks: number;
+  messages: string[];
 }
 
 const probe = (page: Page): Promise<Probe> =>
@@ -36,6 +44,16 @@ const styleCounts = (page: Page): Promise<number[]> =>
   ]);
 
 for (const site of SITES) {
+  test(`${site}: nothing is posted to the page`, async ({ kinglet }) => {
+    const page = await kinglet.newPage();
+    await page.goto(siteUrl(site));
+    await expect(page.locator(HOST_TAG)).toHaveCount(1);
+    // A posted message is delivered in a later task: give it time to land.
+    await page.waitForTimeout(300);
+
+    expect((await probe(page)).messages).toEqual([]);
+  });
+
   test(`${site}: one host element with its own shadow root`, async ({
     kinglet,
   }) => {
