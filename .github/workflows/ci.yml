@@ -86,6 +86,8 @@ jobs:
         with:
           name: kinglet-chrome
           path: .output/kinglet-*-chrome.zip
+          # .output is a dot-folder, which the action skips unless told not to.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
