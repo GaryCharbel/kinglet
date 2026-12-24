@@ -194,6 +194,25 @@ test('clicks pass through the host to the page', async ({ kinglet }) => {
   expect((await probe(page)).clicks).toBe(1);
 });
 
+test('puts a removed host back once the page has settled, not at once', async ({
+  kinglet,
+}) => {
+  const page = await kinglet.newPage();
+  await page.goto(siteUrl('github'));
+  await expect(page.locator(HOST_TAG)).toHaveCount(1);
+
+  // Remove it, let every pending microtask and one more task run, and look:
+  // it must not be back yet.
+  const rightAfter = await page.evaluate(async (tag) => {
+    document.querySelector(tag)?.remove();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return document.querySelectorAll(tag).length;
+  }, HOST_TAG);
+  expect(rightAfter).toBe(0);
+
+  await expect(page.locator(HOST_TAG)).toHaveCount(1);
+});
+
 test('stops coming back after being removed too many times', async ({
   kinglet,
 }) => {

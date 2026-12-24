@@ -114,11 +114,15 @@ export function startSession(deps: SessionDeps): () => void {
 
   function onVisibilityChange(): void {
     if (doc.visibilityState === 'hidden') {
-      // Nothing runs in a hidden tab.
+      // Nothing runs in a hidden tab: no heartbeat, no watching the page.
       stopHeartbeat();
+      host.pause();
       return;
     }
-    if (alive()) startHeartbeat();
+    if (!alive()) return;
+    startHeartbeat();
+    // Catches up on whatever happened to the host while hidden.
+    host.resume();
   }
 
   function onPageShow(event: PageTransitionEvent): void {
@@ -152,7 +156,10 @@ export function startSession(deps: SessionDeps): () => void {
     passive: true,
   });
   view.addEventListener('pageshow', onPageShow, { passive: true });
-  if (doc.visibilityState !== 'hidden') startHeartbeat();
+  // Visibility is owned here: the host only watches the page between a
+  // `resume` and the next `pause`.
+  if (doc.visibilityState === 'hidden') host.pause();
+  else startHeartbeat();
 
   readAndApply();
   return end;

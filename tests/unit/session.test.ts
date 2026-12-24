@@ -7,7 +7,7 @@ import {
   type SessionDeps,
 } from '@/src/content/session';
 import type { Settings } from '@/src/storage';
-import { HOST_TAG, createHostController } from '@/src/ui/host';
+import { HOST_TAG, SETTLE_MS, createHostController } from '@/src/ui/host';
 
 const hostCount = (): number => document.querySelectorAll(HOST_TAG).length;
 /** Lets promise callbacks run. */
@@ -223,19 +223,101 @@ describe('page session', () => {
   });
 
   it('cleans up when the page changes under a dead copy', async () => {
-    vi.useRealTimers();
     harness = start({ enabled: true });
     await flush();
 
     harness.kill();
     document.querySelector(HOST_TAG)?.remove();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    expect(hostCount()).toBe(0);
+
+    const noise = document.createElement('span');
+    document.documentElement.append(noise);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    noise.remove();
+    expect(hostCount()).toBe(0);
+  });
+
+  it('cleans up without throwing when the extension is already dead at the start and cleanup throws', () => {
+    let valid = true;
+    const isValid = (): boolean => valid;
+    const dead = (): never => {
+      throw new Error('Extension context invalidated.');
+    };
+    const end = startSession({
+      doc: document,
+      host: createHostController(document, { isValid }),
+      isValid,
+      onInvalidated: () => undefined,
+      getSettings: () => Promise.resolve({ enabled: true }),
+      watchSettings: () => dead,
+      // The link reports closed while the session is still starting, and
+      // by then the extension is gone.
+      openLink: (onClosed) => {
+        valid = false;
+        onClosed();
+        return dead;
+      },
+    });
 
     expect(hostCount()).toBe(0);
-    document.documentElement.append(document.createElement('span'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(vi.getTimerCount()).toBe(0);
+    expect(() => {
+      end();
+    }).not.toThrow();
     expect(hostCount()).toBe(0);
-    document.documentElement.querySelector(':scope > span')?.remove();
+  });
+
+  describe('in a hidden tab', () => {
+    const setVisibility = (state: DocumentVisibilityState): void => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    it('does nothing while hidden, then puts a removed host back once', async () => {
+      harness = start({ enabled: true });
+      await flush();
+
+      setVisibility('hidden');
+      document.querySelector(HOST_TAG)?.remove();
+      await vi.advanceTimersByTimeAsync(SETTLE_MS * 20);
+      expect(hostCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+
+      setVisibility('visible');
+      expect(hostCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS * 2);
+      expect(hostCount()).toBe(1);
+    });
+
+    it('cleans up on becoming visible when the extension went away', async () => {
+      harness = start({ enabled: true });
+      await flush();
+
+      setVisibility('hidden');
+      harness.kill();
+      expect(hostCount()).toBe(1);
+
+      setVisibility('visible');
+      expect(hostCount()).toBe(0);
+      expect(harness.watching).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('starts paused when the page loads in a hidden tab', async () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      harness = start({ enabled: true });
+      await flush();
+      expect(hostCount()).toBe(1);
+
+      document.querySelector(HOST_TAG)?.remove();
+      await vi.advanceTimersByTimeAsync(SETTLE_MS * 2);
+      expect(hostCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+
+      setVisibility('visible');
+      expect(hostCount()).toBe(1);
+    });
   });
 
   it('does not come back after it cleaned up', async () => {

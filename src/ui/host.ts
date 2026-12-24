@@ -13,6 +13,16 @@ export const HOST_TAG = 'kinglet-root';
  */
 export const MAX_REATTACH = 3;
 
+/**
+ * How long to wait after the page changes under the host before looking at
+ * what happened. A page that rebuilds itself changes many times in a row:
+ * waiting turns that burst into one look, and one use of the budget above.
+ * 150 ms is longer than a burst of synchronous changes and the frames right
+ * after it, and short enough that a missing mascot is back before it is
+ * missed.
+ */
+export const SETTLE_MS = 150;
+
 /*
  * Inline and `!important` so no page or extension stylesheet can restyle the
  * host. `all: initial` comes first: the later declarations override it.
@@ -52,6 +62,16 @@ export interface HostController {
   unmount(): void;
   /** Removes the host and stops all work. The controller is then unusable. */
   destroy(): void;
+  /**
+   * Stops watching the page, for a hidden tab: nothing runs there. The host
+   * stays where it is.
+   */
+  pause(): void;
+  /**
+   * Watches the page again, and looks once at what changed meanwhile: a dead
+   * extension cleans up, a missing host is put back.
+   */
+  resume(): void;
   readonly mounted: boolean;
   /** True once the host was removed by something else too many times. */
   readonly gaveUp: boolean;
@@ -95,11 +115,15 @@ export function createHostController(
   let reattached = 0;
   let gaveUp = false;
   let destroyed = false;
+  let paused = false;
   let observer: MutationObserver | null = null;
+  let settling: ReturnType<typeof setTimeout> | undefined;
 
   const stopWatching = (): void => {
     observer?.disconnect();
     observer = null;
+    if (settling !== undefined) view.clearTimeout(settling);
+    settling = undefined;
   };
 
   /** Never two hosts: a leftover from an older copy of the script goes. */
@@ -138,7 +162,9 @@ export function createHostController(
     if (root !== null) observer.observe(root, { childList: true });
   };
 
-  const onPageChanged = (): void => {
+  /** Looks at the page once, after a burst of changes has settled. */
+  const settle = (): void => {
+    settling = undefined;
     if (options.isValid !== undefined && !options.isValid()) {
       destroy();
       return;
@@ -147,6 +173,10 @@ export function createHostController(
     // The page may have swapped its root element: keep watching the new one.
     watch();
     if (host.isConnected) return;
+    // No root element at this moment (the document was emptied and is being
+    // rebuilt): nowhere to go yet, and nothing spent. The rebuild is itself
+    // a change, which brings us back here.
+    if ((doc.documentElement as Element | null) === null) return;
     if (reattached >= MAX_REATTACH) {
       gaveUp = true;
       wanted = false;
@@ -155,10 +185,18 @@ export function createHostController(
     }
     reattached += 1;
     attach();
+    // Putting the host back is itself a change to the page: drop the record
+    // of it, so our own work does not wake us up again.
+    observer?.takeRecords();
+  };
+
+  /** The one observer's callback: debounced, so a burst is handled once. */
+  const onPageChanged = (): void => {
+    settling ??= view.setTimeout(settle, SETTLE_MS);
   };
 
   const startWatching = (): void => {
-    if (observer !== null) return;
+    if (observer !== null || paused) return;
     observer = new view.MutationObserver(onPageChanged);
     watch();
   };
@@ -177,6 +215,18 @@ export function createHostController(
       host?.remove();
     },
     destroy,
+    pause() {
+      paused = true;
+      stopWatching();
+    },
+    resume() {
+      paused = false;
+      if (destroyed) return;
+      if (wanted) startWatching();
+      // Changes made while nothing was watching: look once, now.
+      if (settling !== undefined) view.clearTimeout(settling);
+      settle();
+    },
     get mounted() {
       return host?.isConnected ?? false;
     },
