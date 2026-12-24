@@ -13,3 +13,6 @@ package-lock.json
 docs/
 tools/
 public/
+
+# Art data written by tools/art/gen_sheet.py; never reformatted by hand
+assets/
