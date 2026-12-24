@@ -103,6 +103,24 @@ describe('host element', () => {
     expect(controller.gaveUp).toBe(false);
   });
 
+  it('counts a removal even when it is noticed by a second mount request', () => {
+    controller = createHostController(document);
+    controller.mount();
+
+    // The page removes the host, and before the change has settled the
+    // session asks to mount again (a late settings read does this at start).
+    for (let removal = 0; removal < MAX_REATTACH; removal += 1) {
+      hosts()[0]?.remove();
+      controller.mount();
+      expect(hosts()).toHaveLength(1);
+    }
+    hosts()[0]?.remove();
+    controller.mount();
+
+    expect(hosts()).toHaveLength(0);
+    expect(controller.gaveUp).toBe(true);
+  });
+
   it(`gives up after being removed ${MAX_REATTACH + 1} times`, async () => {
     controller = createHostController(document);
     controller.mount();
