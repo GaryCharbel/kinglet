@@ -1,0 +1,30 @@
+html {
+  background: #101014;
+  color: #e8e8f0;
+  font-family: sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+main {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+.player {
+  height: 240px;
+  background: #000;
+}
+
+.bottom-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 12px;
+  background: #1c1c24;
+}

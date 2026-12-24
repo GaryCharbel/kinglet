@@ -13,6 +13,14 @@ import { SITE_MATCHES } from './src/sites/hosts';
 const E2E_MODE = 'e2e';
 const E2E_MATCHES = ['http://*.localhost/*'];
 
+/**
+ * Extension pages (the popup, later the settings page) may load only files
+ * packaged with the extension, and cannot make a network request at all.
+ * `scripts/check-manifest.mjs` requires exactly this text.
+ */
+const EXTENSION_PAGES_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'";
+
 export default defineConfig({
   // Explicit imports only: every dependency of a file is visible in the file.
   imports: false,
@@ -21,10 +29,16 @@ export default defineConfig({
     name: 'Kinglet',
     description:
       'A crowned pixel mascot that lives in your browser and does small jobs on Twitch, YouTube and GitHub.',
+    // The lowest version tested, not the lowest that might work.
     minimum_chrome_version: '157',
     permissions: ['storage', 'notifications'],
     host_permissions: mode === E2E_MODE ? E2E_MATCHES : [...SITE_MATCHES],
     optional_host_permissions: ['<all_urls>'],
+    // The development server needs the framework's looser default to reload
+    // code as it changes. Every build that is tested or shipped is strict.
+    ...(mode === 'development'
+      ? {}
+      : { content_security_policy: { extension_pages: EXTENSION_PAGES_CSP } }),
   }),
 
   vite: () => ({

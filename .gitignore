@@ -1,7 +1,8 @@
 # Project docs, the spec and agent instructions are kept locally, not
-# published (README.md is the exception).
+# published (README.md and the pull request template are the exceptions).
 *.md
-!README.md
+!/README.md
+!/.github/pull_request_template.md
 
 # Dependencies and build output
 node_modules/
@@ -31,3 +32,6 @@ Thumbs.db
 desktop.ini
 __pycache__/
 *.pyc
+
+# Pictures rendered for pull requests (npm run frames)
+.review-frames/

@@ -1,10 +1,11 @@
 /*
  * Design tokens: the one place colours, spacing and sizes are defined.
- * `:root` serves the popup and settings pages, `:host` the shadow root on
- * web pages.
+ * `:root` serves the popup and settings pages. On web pages the tokens are
+ * set on an element inside the shadow root (`.kinglet-tokens`), never on the
+ * host itself, so no rule on the page can replace their values.
  */
 :root,
-:host {
+.kinglet-tokens {
   --k-bg: #0a0622;
   --k-surface: #140c2c;
   --k-surface-raised: #1b1038;

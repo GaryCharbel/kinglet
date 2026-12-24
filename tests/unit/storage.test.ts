@@ -44,6 +44,29 @@ describe('settings storage', () => {
     expect(DATA_VERSION).toBe(1);
   });
 
+  it('records the data version with every write', async () => {
+    await updateSettings({ enabled: false });
+    const afterUpdate = await fakeBrowser.storage.local.get(null);
+    expect(afterUpdate[`${rawKey}$`]).toEqual({ v: DATA_VERSION });
+
+    fakeBrowser.reset();
+    await initialiseSettings();
+    const afterFirstRun = await fakeBrowser.storage.local.get(null);
+    expect(afterFirstRun[`${rawKey}$`]).toEqual({ v: DATA_VERSION });
+  });
+
+  it('leaves stored settings untouched when it is not a first install', async () => {
+    const stored = { enabled: false, kept: 'as written' };
+    await fakeBrowser.storage.local.set({ [rawKey]: stored });
+    const changes = vi.fn();
+    fakeBrowser.storage.onChanged.addListener(changes);
+
+    expect(await initialiseSettings()).toEqual({ enabled: false });
+
+    expect(changes).not.toHaveBeenCalled();
+    expect((await fakeBrowser.storage.local.get(null))[rawKey]).toEqual(stored);
+  });
+
   it('writes the defaults on first run without changing a saved choice', async () => {
     expect(await initialiseSettings()).toEqual(DEFAULT_SETTINGS);
     const stored = await fakeBrowser.storage.local.get(null);

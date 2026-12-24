@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'happy-dom',
+    // Stylesheets are read as text by the host element: load them for real.
+    css: true,
     restoreMocks: true,
   },
 });

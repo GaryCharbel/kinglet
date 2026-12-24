@@ -1,0 +1,226 @@
+# GitHub labels, milestones and tracking issues for this repository.
+# Sync to GitHub with: python scripts/sync_github_meta.py
+# Preview first with:  python scripts/sync_github_meta.py --dry-run
+# The sync is idempotent: it creates missing items and updates changed ones.
+# It never deletes or closes anything.
+#
+# Each milestone has a stable `id`: it ties the milestone to its tracking
+# issue, so never change an id. To rename a milestone, change `title` and add
+# `renamed_from: "<old title>"` so the existing one is updated, not duplicated.
+# Label colour and description, milestone description, and the generated part
+# of each tracking issue are reset to the values here on every run; ticked
+# boxes and notes written on GitHub are kept.
+
+labels:
+  # --- type (matches Conventional Commits) ---------------------------------
+  - {
+      name: 'type: feature',
+      color: '8F7BE0',
+      description: 'New functionality (feat)',
+    }
+  - { name: 'type: fix', color: 'FF3B3B', description: 'Bug fix (fix)' }
+  - {
+      name: 'type: refactor',
+      color: '7A5CD6',
+      description: 'Internal improvement, no behaviour change',
+    }
+  - {
+      name: 'type: perf',
+      color: 'A48DF0',
+      description: 'Performance improvement',
+    }
+  - {
+      name: 'type: style',
+      color: 'CDBFFA',
+      description: 'Formatting and visual consistency',
+    }
+  - { name: 'type: test', color: 'BBAAF5', description: 'Tests only' }
+  - { name: 'type: docs', color: 'D9CFFB', description: 'Documentation' }
+  - {
+      name: 'type: build',
+      color: '5B4A9E',
+      description: 'Build system and dependencies',
+    }
+  - { name: 'type: ci', color: '3A2A6B', description: 'CI/CD configuration' }
+  - { name: 'type: chore', color: '6E6791', description: 'Maintenance' }
+
+  # --- area (part of the extension) ----------------------------------------
+  - {
+      name: 'area: mascot',
+      color: '4B2FA8',
+      description: 'Sprite, animation, movement, dragging',
+    }
+  - {
+      name: 'area: care',
+      color: '5A3CC0',
+      description: 'Mood, hunger, treats, time-wasters, daily counters, sound',
+    }
+  - { name: 'area: popup', color: '3D2A8C', description: 'Toolbar popup' }
+  - {
+      name: 'area: settings',
+      color: '33247A',
+      description: 'Settings page and stored settings',
+    }
+  - {
+      name: 'area: twitch',
+      color: '6A45D9',
+      description: 'Twitch adapter and helpers',
+    }
+  - {
+      name: 'area: youtube',
+      color: '7B58E6',
+      description: 'YouTube adapter and helpers',
+    }
+  - {
+      name: 'area: github',
+      color: '573AB5',
+      description: 'GitHub adapter and helpers',
+    }
+  - {
+      name: 'area: coexistence',
+      color: '2A1B4D',
+      description: 'Isolation and never conflicting with sites or other extensions',
+    }
+  - {
+      name: 'area: build',
+      color: '241A45',
+      description: 'Project setup, manifest, dependencies',
+    }
+  - {
+      name: 'area: ci',
+      color: '1B1038',
+      description: 'Workflows, scripts, hooks',
+    }
+  - {
+      name: 'area: docs',
+      color: '140C2C',
+      description: 'README, illustrations and docs',
+    }
+
+  # --- priority (red is reserved for what cannot wait) ---------------------
+  - {
+      name: 'priority: critical',
+      color: 'C81E1E',
+      description: 'Breaks a page or another extension, or leaks data',
+    }
+  - {
+      name: 'priority: high',
+      color: '9B6BFF',
+      description: 'Important, do next',
+    }
+  - { name: 'priority: normal', color: 'B8A4F7', description: 'Planned work' }
+  - { name: 'priority: low', color: 'E3DBFC', description: 'Nice to have' }
+
+  # --- tracking -------------------------------------------------------------
+  - {
+      name: 'tracking',
+      color: 'ECE6FF',
+      description: 'One per milestone: lists the scope of that phase',
+    }
+
+milestones:
+  - id: phase-0
+    title: 'Phase 0 · Foundation'
+    description: 'Project setup, tests, CI, the isolated host element, typed storage, an empty popup, the coexistence test harness.'
+    tracking:
+      areas: ['area: build', 'area: ci', 'area: coexistence']
+      scope:
+        - 'Repository, WXT project, TypeScript, lint, format, tests, CI'
+        - 'Manifest with the minimal permissions, and the manifest check'
+        - 'The host element and its shadow root, proven isolated on the three sites'
+        - 'Typed storage module'
+        - 'An empty popup that opens'
+        - 'Coexistence test harness: a second test extension on the same pages, the unchanged-page check, the no-intercepted-keys check'
+
+  - id: phase-1
+    title: 'Phase 1 · The mascot'
+    description: 'Sprite sheet and animation engine, dragging, keep-out zones, mood, hunger, petting and treats, the popup.'
+    tracking:
+      areas: ['area: mascot', 'area: care', 'area: popup']
+      scope:
+        - 'Sprite sheet and animation engine'
+        - 'Idle, walk, sit, sleep'
+        - 'Dragging, falling, remembered position per site'
+        - 'Keeping out of players, inputs and fixed bars; hidden in fullscreen'
+        - 'Mood, hunger, petting, treats'
+        - 'Popup with on/off, per-site switches, mood and hunger'
+
+  - id: phase-2
+    title: 'Phase 2 · YouTube'
+    description: 'YouTube adapter and in-site navigation; player reactions and session nudge, playlist time left, resume point.'
+    tracking:
+      areas: ['area: youtube']
+      scope:
+        - 'YouTube adapter and in-site navigation'
+        - 'Player reactions and the session nudge'
+        - 'Playlist time left'
+        - 'Resume point with a jump back button the user presses'
+
+  - id: phase-3
+    title: 'Phase 3 · Twitch'
+    description: 'Twitch adapter; bonus chest, stream clock, live-now sign.'
+    tracking:
+      areas: ['area: twitch']
+      scope:
+        - 'Twitch adapter'
+        - 'Bonus chest'
+        - 'Stream clock'
+        - 'Live-now sign from the followed-channels list, shown on whichever of the three sites is open'
+
+  - id: phase-4
+    title: 'Phase 4 · GitHub'
+    description: 'GitHub adapter; pull request metadata sign, CI watcher, mailbag.'
+    tracking:
+      areas: ['area: github']
+      scope:
+        - 'GitHub adapter'
+        - 'Pull request metadata sign'
+        - 'CI watcher with a desktop notification for background tabs'
+        - 'Mailbag'
+
+  - id: phase-5
+    title: 'Phase 5 · Extras'
+    description: 'Time-waster hunger, daily counters, sound effects.'
+    tracking:
+      areas: ['area: care', 'area: popup']
+      scope:
+        - 'Time-waster hunger'
+        - 'Daily counters in the popup, seven days kept'
+        - 'Sound effects, off by default'
+
+  - id: phase-6
+    title: 'Phase 6 · Settings and polish'
+    description: 'Full settings page, roam everywhere (optional permission), reduced motion and accessibility, coexistence check against real extensions.'
+    tracking:
+      areas: ['area: settings', 'area: coexistence']
+      scope:
+        - 'Full settings page; changes apply on every open tab without a reload'
+        - 'Roam everywhere, with the optional permission asked for on switch-on and released on switch-off'
+        - 'Reduced motion and accessibility pass'
+        - 'Coexistence check by hand against a real set of installed extensions'
+
+  - id: phase-7
+    title: 'Phase 7 · Release'
+    description: 'README with captures of the real extension, privacy statement, packaged release with install steps.'
+    tracking:
+      areas: ['area: docs', 'area: build']
+      scope:
+        - 'README with screenshots and a recording of the real extension'
+        - 'Privacy statement'
+        - 'Packaged release on GitHub with install steps'
+
+  - id: later-windows-companion
+    title: 'Later · Windows companion'
+    description: 'An optional local Windows app the extension can talk to. Not started before the first release of the extension.'
+    tracking:
+      areas: ['area: build']
+      scope:
+        - 'Local connection between the extension and the companion; the extension works fully without it'
+        - 'Game awareness: the mascot goes quiet while a game is running'
+        - 'Real away detection'
+        - 'Local code: unpushed commits, a branch that is behind, a finished local build'
+        - 'Stream overlay showing poses only'
+        - 'Wallpaper mood'
+        - 'PC health reactions'
+        - 'System-wide summon key'
+        - 'Save file shared between Chromium browsers'

@@ -2,7 +2,8 @@
 
 [![Status: in planning](https://img.shields.io/badge/status-in%20planning-8F7BE0)](#roadmap)
 [![Chrome · Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-2A1B4D)](#how-it-will-work)
-[![Network requests: none](https://img.shields.io/badge/network%20requests-none-BBAAF5)](#privacy)
+[![Network requests: none](https://img.shields.io/badge/network%20requests-none-8F7BE0)](#privacy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-BBAAF5)](LICENSE)
 
 A crowned pixel mascot that lives in your browser. It walks along the bottom of the page, naps, wants to be **fed and petted**, and does small jobs for you on **Twitch**, **YouTube** and **GitHub**: it collects the channel points chest, dances to your music, and tells you when your checks went green. It is a cheeky little tyrant about all of it.
 
