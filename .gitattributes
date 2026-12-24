@@ -1,0 +1,5 @@
+# Same line endings on every OS, so the format check agrees everywhere.
+* text=auto eol=lf
+*.ttf binary
+*.png binary
+*.gif binary
