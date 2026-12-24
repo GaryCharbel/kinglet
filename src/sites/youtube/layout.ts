@@ -2,14 +2,25 @@
  * Where the player is: default, theater, miniplayer or fullscreen, and
  * which player box counts as the one in use.
  */
-import { attempt, queryFirst, queryFirstShown } from './dom';
+import { attempt, isShown, matches, queryFirst, queryFirstShown } from './dom';
 import { watchRoot } from './page';
 import { ATTRIBUTES, PLAYER_CLASSES, SELECTORS } from './selectors';
 import type { LayoutMode, PageKind } from './types';
 
-/** The player box, unless it sits inside a hidden (left-behind) page. */
+/**
+ * The player box, unless it sits inside a hidden (left-behind) page.
+ *
+ * Its own id is trusted anywhere in the document: the box is moved between
+ * containers, and on a hard load it sits outside the watch page for a
+ * while. The looser fallbacks are only tried inside the watch page on
+ * screen, so they cannot pick up the small preview player that other pages
+ * show on hover.
+ */
 export function shownPlayer(doc: Document): Element | null {
-  return queryFirstShown(doc, SELECTORS.player);
+  return (
+    matches(doc, SELECTORS.player.primary).find(isShown) ??
+    queryFirstShown(watchRoot(doc), SELECTORS.player)
+  );
 }
 
 function isInside(element: Element | null, selector: string): boolean {

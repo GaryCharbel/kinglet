@@ -75,8 +75,10 @@ export function pageKind(doc: Document, address: Address | null): PageKind {
  * while the watch element's own id attribute is the last thing to follow
  * (about 1.4 s later on the live site) and for that long still names the
  * previous video; on a hard load the element does not even exist for the
- * first seconds. The canonical link covers addresses that carry no id
- * (a channel's live page); the attribute is the last resort.
+ * first seconds. The canonical link covers addresses that carry no id (a
+ * channel's live page). The attribute itself is never used: an id that may
+ * be the previous video's is worse than none, and a watch page without a
+ * readable id is reported as exactly that.
  *
  * Away from the watch page (the miniplayer included) nothing on the page
  * names the video in play: the hidden watch element keeps the id it had,
@@ -94,8 +96,7 @@ export function videoIdOf(
       parseAddress(
         queryFirst(doc, SELECTORS.canonicalLink)?.getAttribute('href') ?? null,
       ),
-    ) ??
-    toVideoId(watchRoot(doc)?.getAttribute(ATTRIBUTES.videoId) ?? null)
+    )
   );
 }
 

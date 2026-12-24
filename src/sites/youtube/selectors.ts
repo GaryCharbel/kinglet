@@ -64,8 +64,6 @@ export const SELECTORS = {
 
 /** Attribute names read from YouTube elements. */
 export const ATTRIBUTES = {
-  /** On the watch page root: id of the video shown. */
-  videoId: 'video-id',
   /** On the app root: a watch page is on screen. */
   isWatchPage: 'is-watch-page',
   /** On a browse page: which kind it is. */

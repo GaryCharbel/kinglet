@@ -74,7 +74,7 @@ const SITE_TOKEN = new RegExp(
 describe('one place per site', () => {
   it('builds its pattern from the selectors themselves', () => {
     expect(tokens).toEqual(
-      expect.arrayContaining(['ytd-app', 'ytd-watch-flexy', 'video-id']),
+      expect.arrayContaining(['ytd-app', 'ytd-watch-flexy', 'page-subtype']),
     );
     expect(tokens.length).toBeGreaterThan(5);
     expect(tokens.filter((token) => GENERIC.has(token))).toEqual([]);
@@ -111,7 +111,15 @@ describe('reading only', () => {
       'a player or media method',
       /\b(playVideo|pauseVideo|stopVideo|seekTo|seekBy|getPlayerState|loadVideoById|cueVideoById|setVolume|setPlaybackRate|mute|unMute|requestFullscreen|exitFullscreen|requestPictureInPicture)\b/,
     ],
-    ['a media call', /\.(play|pause|load|fastSeek)\(/],
+    [
+      'a media call',
+      /(\.|\[\s*['"`])(play|pause|load|fastSeek)(['"`]\s*\])?\s*\(/,
+    ],
+    [
+      'a DOM write through brackets',
+      /\[\s*['"`](setAttribute|removeAttribute|append|appendChild|remove|click|dispatchEvent|addEventListener)['"`]\s*\]/,
+    ],
+    ['the clock', /\bDate\.now\b|\bnew Date\(\s*\)|\bperformance\.now\b/],
     [
       'a media or element assignment',
       /(\.|\[\s*['"`])(src|srcObject|currentTime|volume|playbackRate|defaultPlaybackRate|muted|loop|autoplay|textContent|innerText|innerHTML|outerHTML|className|hidden|title|value|scrollTop|scrollLeft)(['"`]\s*\])?\s*(=(?!=)|\+=|-=|\+\+|--)/,
@@ -167,6 +175,13 @@ describe('reading only', () => {
     'player.getPlayerState()',
     'element.classList.add("x")',
     'setTimeout(run, 5)',
+    "video['play']()",
+    'video["pause"]()',
+    'video[`load`]()',
+    'video["currentTime"] = x',
+    "element['setAttribute']('hidden', '')",
+    'Date.now()',
+    'new Date()',
   ])('the patterns catch %s', (code) => {
     expect(FORBIDDEN.some(([, pattern]) => pattern.test(code))).toBe(true);
   });
@@ -178,6 +193,8 @@ describe('reading only', () => {
     'element.getAttribute("href")',
     'element.classList.contains("x")',
     'doc.fullscreenElement',
+    "Date.parse('2026-01-01')",
+    "params['play']",
   ])('the patterns allow %s', (code) => {
     expect(FORBIDDEN.some(([, pattern]) => pattern.test(code))).toBe(false);
   });

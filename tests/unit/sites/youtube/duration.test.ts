@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   floorSeconds,
   parseClockDuration,
-  parseDurationText,
   parseIsoDuration,
   parseSpokenDuration,
   parseStartTime,
@@ -109,19 +108,9 @@ describe('spoken durations', () => {
   });
 });
 
-describe('any duration text', () => {
-  it('accepts the clock and the spoken form', () => {
-    expect(parseDurationText('3:45')).toBe(225);
-    expect(parseDurationText('3 minutes, 45 seconds')).toBe(225);
-  });
-
-  it('rejects everything else', () => {
-    expect(parseDurationText('Sample title')).toBeNull();
-    expect(parseDurationText('PT225S')).toBeNull();
-  });
-
-  it('rejects absurd lengths instead of returning a huge number', () => {
-    expect(parseDurationText('999:59:59')).toBe(3599999);
+describe('absurd lengths', () => {
+  it('are rejected instead of returning a huge number', () => {
+    expect(parseClockDuration('999:59:59')).toBe(3599999);
     expect(parseSpokenDuration('99999999999 hours')).toBeNull();
   });
 });

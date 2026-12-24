@@ -89,6 +89,20 @@ describe('the player in use', () => {
     ).toContain('html5-video-player');
   });
 
+  it('is not the preview player another page shows on hover', () => {
+    // A results page with a preview playing, while the address already
+    // says watch: only the player's own id or the watch page vouch for it.
+    const doc = loadFixture('empty');
+    const preview = doc.createElement('div');
+    preview.className = 'html5-video-player playing-mode';
+    preview.append(doc.createElement('video'));
+    doc.body.append(preview);
+    expect(playerOf(doc, WATCH_URL)).toBeNull();
+
+    preview.id = 'movie_player';
+    expect(playerOf(doc, WATCH_URL)).toBe(preview);
+  });
+
   it('is nothing on a page that is neither watch nor miniplayer', () => {
     expect(playerOf(loadFixture('watch-hard-load-early'), HOME_URL)).toBeNull();
     expect(playerOf(loadFixture('empty'), HOME_URL)).toBeNull();
