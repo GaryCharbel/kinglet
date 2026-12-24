@@ -898,6 +898,67 @@ describe('claimAllowance', () => {
     expect(nextDay.care.treats).toBe(2 * DAILY_ALLOWANCE);
   });
 
+  it('grants the same real day twice after a passing backward clock, within the cap', () => {
+    // Known and accepted: see the comment on claimAllowance.
+    const first = claimAllowance(careAt(), MARCH_10);
+    expect(first).toMatchObject({ outcome: 'claimed', granted: 3 });
+
+    const glitch = claimAllowance(
+      first.care,
+      MARCH_10 - ALLOWANCE_TRAVEL_DAYS - 1,
+    );
+    expect(glitch.outcome).toBe('clock-corrected');
+    expect(glitch.care.treats).toBe(DAILY_ALLOWANCE);
+
+    const second = claimAllowance(glitch.care, MARCH_10);
+    expect(second).toMatchObject({ outcome: 'claimed', granted: 3 });
+    expect(second.care.treats).toBe(2 * DAILY_ALLOWANCE);
+
+    // Repeating the trick stops at the bank cap.
+    let care = second.care;
+    for (let i = 0; i < 10; i += 1) {
+      care = claimAllowance(care, MARCH_10 - 10).care;
+      care = claimAllowance(care, MARCH_10).care;
+    }
+    expect(care.treats).toBe(TREAT_BANK_CAP);
+  });
+
+  it('never takes timezone hopping for a corrected clock', () => {
+    // Real time only moves forwards while the zone jumps anywhere between
+    // UTC+14 and UTC-12, including straight from one extreme to the other.
+    const random = seeded(1970);
+    const offsets = [-840, -765, -330, -120, 0, 150, 300, 600, 720];
+    let care = careAt();
+    let now = T0;
+    let claims = 0;
+    for (let i = 0; i < 3000; i += 1) {
+      now += Math.floor(random() * 9 * HOUR);
+      const roll = random();
+      const offset =
+        roll < 0.25
+          ? -840
+          : roll < 0.5
+            ? 720
+            : (offsets[Math.floor(random() * offsets.length)] ?? 0);
+      const day = localDay(now, offset);
+      expect(day).not.toBeNull();
+      if (day === null) continue;
+
+      const before = care.allowanceDay;
+      const result = claimAllowance(care, day);
+      expect(result.outcome).not.toBe('clock-corrected');
+      expect(result.outcome).not.toBe('invalid-day');
+      if (result.outcome === 'claimed') claims += 1;
+      else expect(result.care.allowanceDay).toBe(before);
+      care = result.care;
+    }
+    // At most one claim per local day that real time passed through.
+    const span = localDay(now, -840);
+    expect(span).not.toBeNull();
+    expect(claims).toBeGreaterThan(100);
+    expect(claims).toBeLessThanOrEqual((span ?? 0) - MARCH_10 + 2);
+  });
+
   it('claims the day even when the bank is full', () => {
     const start = careAt({ treats: TREAT_BANK_CAP });
     expect(claimAllowance(start, MARCH_10)).toEqual({
@@ -1162,6 +1223,30 @@ describe('normalizeCare', () => {
       else care = advance(care, now);
       expect(normalizeCare(care, now)).toEqual(care);
     }
+  });
+
+  it('keeps every state the rules produce before 1970 too', () => {
+    const random = seeded(1969);
+    const start = Date.UTC(1960, 0, 1);
+    const firstDay = start / DAY;
+
+    const born = initialCare(start);
+    expect(normalizeCare(born, start)).toEqual(born);
+    expect(moodOf({ ...born, happiness: 0 }, start)).toBe('sulking');
+
+    let care = born;
+    let now = start;
+    for (let i = 0; i < 500; i += 1) {
+      now += Math.floor(random() * 3 * HOUR);
+      const action = random();
+      if (action < 0.3) care = pet(care, now).care;
+      else if (action < 0.6) care = feed(care, now).care;
+      else if (action < 0.8) care = claimAllowance(care, firstDay + i).care;
+      else care = advance(care, now);
+      expect(normalizeCare(care, now)).toEqual(care);
+    }
+    expect(now).toBeLessThan(0);
+    expect(care.lastPetAt).not.toBeNull();
   });
 
   it('drops unknown fields and fills in missing ones', () => {

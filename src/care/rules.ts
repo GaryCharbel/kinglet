@@ -54,7 +54,7 @@ export interface CareState {
   readonly treats: number;
   /** The local day the allowance was last claimed, or null if never. */
   readonly allowanceDay: LocalDay | null;
-  /** Until this time, in ms since the epoch, it cannot sulk. 0 if never comforted. */
+  /** Until this time, in ms since the epoch, it cannot sulk. Never comforted: 0, or `asOf` for a pet created before 1970. */
   readonly comfortedUntil: number;
   /** The time of the last accepted pet, or null if never petted. */
   readonly lastPetAt: number | null;
@@ -129,14 +129,16 @@ function addTreats(care: CareState, amount: number): TreatGrant {
 
 /** The state of a pet that has just arrived. A time that is not finite counts as 0. */
 export function initialCare(now: number): CareState {
+  const asOf = Number.isFinite(now) ? now : 0;
   return {
     happiness: START_HAPPINESS,
     hunger: START_HUNGER,
-    asOf: Number.isFinite(now) ? now : 0,
+    asOf,
     driftCountedMs: 0,
     treats: START_TREATS,
     allowanceDay: null,
-    comfortedUntil: 0,
+    // Never later than the start, so a start before 1970 is not comforted.
+    comfortedUntil: Math.min(0, asOf),
     lastPetAt: null,
   };
 }
@@ -151,6 +153,13 @@ function finiteOr(value: unknown, fallback: number): number {
  * whole number within the bank; no time lies later than `now` allows, as if
  * the clock had moved backwards. When `now` is not finite the stored `asOf`
  * stands in for it, or 0 if that is damaged too.
+ *
+ * A state the rules produced, read at or after its own `asOf`, comes back
+ * unchanged, whatever the era of its times.
+ *
+ * Only the fields of `CareState` are returned: anything else on the value is
+ * dropped. A caller that stores more next to the care state, such as recent
+ * operation ids, must keep it in a wrapper of its own.
  */
 export function normalizeCare(value: unknown, now: number): CareState {
   const stored =
@@ -168,9 +177,10 @@ export function normalizeCare(value: unknown, now: number): CareState {
       : null;
   // A pet always comforts for longer than its cooldown; keeping that true
   // here means a sulking pet can always be petted.
-  const comfortFloor = lastPetAt === null ? 0 : lastPetAt + COMFORT_MS;
+  const comfortFloor =
+    lastPetAt === null ? Number.NEGATIVE_INFINITY : lastPetAt + COMFORT_MS;
   const comfortedUntil = clamp(
-    finiteOr(stored.comfortedUntil, 0),
+    finiteOr(stored.comfortedUntil, Math.min(0, asOf)),
     comfortFloor,
     asOf + COMFORT_MS,
   );
@@ -245,11 +255,9 @@ export function pet(care: CareState, now: number): CareResult<PetRefusal> {
     return { care: { ...care }, accepted: false, reason: 'invalid-time' };
   }
   const current = advance(care, now);
-  if (current.lastPetAt !== null) {
-    const sincePet = now - current.lastPetAt;
-    if (sincePet >= 0 && sincePet < PET_COOLDOWN_MS) {
-      return { care: current, accepted: false, reason: 'cooldown' };
-    }
+  // `advance` leaves the last pet at or before `now`.
+  if (current.lastPetAt !== null && now - current.lastPetAt < PET_COOLDOWN_MS) {
+    return { care: current, accepted: false, reason: 'cooldown' };
   }
   return {
     care: {
@@ -304,6 +312,11 @@ export function grantTreat(care: CareState, source: TreatSource): TreatGrant {
  * earlier is timezone travel and grants nothing. A day much earlier means
  * the clock was wrong when the stored day was claimed: the stored day is
  * reset without a grant, so the allowance is held back for one day at most.
+ *
+ * Known and accepted: a clock that briefly shows a date three or more days
+ * back and then the real date again resets the stored day, so the real day
+ * can be claimed a second time. The bank cap bounds what that gives, and
+ * closing it would bring back a long lockout after a wrong clock.
  */
 export function claimAllowance(care: CareState, day: LocalDay): AllowanceClaim {
   if (!Number.isSafeInteger(day)) {
