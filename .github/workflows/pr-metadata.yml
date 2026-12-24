@@ -1,0 +1,112 @@
+name: PR metadata
+
+# Keeps pull request metadata complete:
+# area: labels from changed paths, type: label from the Conventional Commit
+# title, an assignee, and a reminder when the milestone or linked issue is
+# missing.
+#
+# pull_request, not pull_request_target: GitHub blocks pull_request_target in
+# public repositories by default, and this workflow doesn't need it. For PRs
+# from this repo's branches the token below can label; fork PRs get a
+# read-only token, so the job is skipped for them.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # Only PRs from branches of this repo: fork PRs only get a read-only
+    # token, so labelling would fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Label and check metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Area labels from changed files
+        uses: actions/labeler@v7
+        # A labelling failure must not stop the steps below or fail the job.
+        continue-on-error: true
+        with:
+          sync-labels: false
+
+      - name: Type label from the title, assignee, metadata check
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const types = {
+              feat: 'type: feature', fix: 'type: fix', refactor: 'type: refactor',
+              perf: 'type: perf', style: 'type: style', test: 'type: test',
+              docs: 'type: docs', build: 'type: build', ci: 'type: ci',
+              chore: 'type: chore',
+            };
+            const m = /^(\w+)(\([^)]*\))?!?:/.exec(pr.title);
+            const label = m && types[m[1]];
+            // The labels as they are now: the event payload is a snapshot from
+            // before the labeler step and before any earlier run of this job.
+            let current = pr.labels.map(l => l.name);
+            try {
+              current = (await github.paginate(github.rest.issues.listLabelsOnIssue, {
+                ...context.repo, issue_number: pr.number, per_page: 100,
+              })).map(l => l.name);
+            } catch (e) {
+              core.warning(`Could not read the current labels: ${e.message}`);
+            }
+            if (label && !current.includes(label)) {
+              try {
+                await github.rest.issues.addLabels({
+                  ...context.repo, issue_number: pr.number, labels: [label],
+                });
+              } catch (e) {
+                core.warning(`Could not add ${label}: ${e.message}`);
+              }
+            }
+            // One type per pull request: when the title names a known type,
+            // drop any other type: label (a retitled pull request).
+            if (label) {
+              for (const other of current.filter(name => name.startsWith('type: ') && name !== label)) {
+                try {
+                  await github.rest.issues.removeLabel({
+                    ...context.repo, issue_number: pr.number, name: other,
+                  });
+                } catch (e) {
+                  core.warning(`Could not remove ${other}: ${e.message}`);
+                }
+              }
+            }
+            // The author is the assignee. Bots such as Dependabot can't be
+            // assigned, so their PRs go to the repository owner. Only when the
+            // pull request is opened: an assignee cleared by hand stays cleared.
+            // Metadata niceties must never fail the check.
+            if (context.payload.action === 'opened' && !pr.assignees.length) {
+              const assignee = pr.user.type === 'Bot' ? context.repo.owner : pr.user.login;
+              try {
+                await github.rest.issues.addAssignees({
+                  ...context.repo, issue_number: pr.number, assignees: [assignee],
+                });
+              } catch (e) {
+                core.warning(`Could not assign ${assignee}: ${e.message}`);
+              }
+            }
+            const problems = [];
+            if (!m) problems.push('Title is not a Conventional Commit (e.g. `feat(mascot): add walking`).');
+            else if (!label) problems.push(`Unknown commit type \`${m[1]}\` in the title: no \`type:\` label applied.`);
+            if (!pr.milestone) problems.push('No milestone set.');
+            if (!/(close[sd]?|fix(e[sd])?|resolve[sd]?|part of):? #\d+/i.test(pr.body || '')) {
+              problems.push('No linked issue (`Closes #N` or `Part of #N` in the description).');
+            }
+            const summary = problems.length
+              ? '### PR metadata\n' + problems.map(p => `- ${p}`).join('\n')
+              : '### PR metadata\nAll set: type, milestone and linked issue present.';
+            await core.summary.addRaw(summary).write();
+            if (problems.length) core.warning(problems.join(' '));

@@ -56,14 +56,21 @@ body {
   height: 24px;
   padding: 0;
   background: var(--k-bg);
-  border: 2px solid var(--k-edge);
+  /* Off is the soft text colour, not the edge colour: it must stay clearly
+     visible against the dark track. */
+  border: 2px solid var(--k-text-soft);
   border-radius: 4px;
   cursor: pointer;
 }
 
-.switch:disabled {
+.switch[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.6;
+}
+
+/* Until the stored state is known there is no thumb to show in the wrong
+   place. */
+.switch[aria-busy='true'] .switch-thumb {
+  visibility: hidden;
 }
 
 .switch:focus-visible {
@@ -77,8 +84,12 @@ body {
   left: 2px;
   width: 16px;
   height: 16px;
-  background: var(--k-edge);
+  background: var(--k-text-soft);
   border-radius: 2px;
+}
+
+/* Changes are animated only after the first state has been painted. */
+.switch.is-ready .switch-thumb {
   transition: transform 120ms ease-out;
 }
 
@@ -102,7 +113,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .switch-thumb {
+  .switch.is-ready .switch-thumb {
     transition: none;
   }
 }

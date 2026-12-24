@@ -4,6 +4,7 @@
 node_modules/
 coverage/
 test-results/
+.review-frames/
 playwright-report/
 package-lock.json
 

@@ -54,16 +54,26 @@ export async function getSettings(): Promise<Settings> {
 export async function updateSettings(
   patch: Partial<Settings>,
 ): Promise<Settings> {
-  const next = normaliseSettings({ ...(await getSettings()), ...patch });
-  await settingsItem.setValue(next);
+  return persist(normaliseSettings({ ...(await getSettings()), ...patch }));
+}
+
+/** Every write records the data version next to the value. */
+async function persist(next: Settings): Promise<Settings> {
+  await Promise.all([
+    settingsItem.setValue(next),
+    settingsItem.setMeta({ v: DATA_VERSION }),
+  ]);
   return next;
 }
 
-/** Writes the defaults on first run so the stored data carries its version. */
+/**
+ * Writes the defaults when nothing is stored yet (a first install). On an
+ * update or a browser update there is already a value: it is left alone.
+ */
 export async function initialiseSettings(): Promise<Settings> {
-  const current = await getSettings();
-  await settingsItem.setValue(current);
-  return current;
+  const stored = await storage.getItem<unknown>(STORAGE_KEYS.settings);
+  if (stored !== null && stored !== undefined) return normaliseSettings(stored);
+  return persist({ ...DEFAULT_SETTINGS });
 }
 
 /**
