@@ -1,0 +1,470 @@
+{
+  "version": 1,
+  "image": "sheet.png",
+  "cell": {
+    "w": 48,
+    "h": 40
+  },
+  "columns": 8,
+  "anchor": {
+    "x": 24,
+    "y": 40
+  },
+  "body": {
+    "x": 7,
+    "y": 13,
+    "w": 33,
+    "h": 27
+  },
+  "palette": [
+    "#3b3550",
+    "#d3d9e6",
+    "#63c8ff",
+    "#140a2a",
+    "#b7a3ff",
+    "#5a3fb0",
+    "#3a2780",
+    "#e8b23e",
+    "#2a0c26",
+    "#a8741f",
+    "#ff2e3a",
+    "#f4f0ff",
+    "#8c76e6",
+    "#bbaaf5",
+    "#ff8a93",
+    "#2fd37f",
+    "#e07a9a",
+    "#ffe3e6",
+    "#8d96ad",
+    "#565e78",
+    "#1d4a9c",
+    "#2f86dc"
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": [
+        1500,
+        1500
+      ],
+      "play": "loop",
+      "clock": "slow",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "attach": {
+        "back": [
+          [
+            11,
+            30
+          ],
+          [
+            11,
+            29
+          ]
+        ]
+      },
+      "sha256": "183bfee1d6d43420a99793268ae0719a4861020fc280d1e64ac1d509ee872f61"
+    },
+    "blink": {
+      "row": 1,
+      "frames": [
+        70,
+        110
+      ],
+      "play": "once",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "6ddd2fb74eb90dd9938517270e6efb31e322c50c759ed383d0f8b08e01d03252"
+    },
+    "look": {
+      "row": 2,
+      "frames": [
+        1200,
+        1200
+      ],
+      "play": "once",
+      "clock": "slow",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "8a6a08ac261d664179b0b16a1cd1c106d6e9c4f32e290ce09dfe4ff941842884"
+    },
+    "walk": {
+      "row": 3,
+      "frames": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "play": "loop",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "strideWidth": 6,
+      "attach": {
+        "back": [
+          [
+            11,
+            30
+          ],
+          [
+            11,
+            29
+          ],
+          [
+            11,
+            29
+          ],
+          [
+            11,
+            30
+          ],
+          [
+            11,
+            29
+          ],
+          [
+            11,
+            29
+          ]
+        ]
+      },
+      "sha256": "32f7b8d928bb5d28906135dcfc2c639b4397c7edfaec80b8ef3bacc9329ec508"
+    },
+    "sit_down": {
+      "row": 4,
+      "frames": [
+        120,
+        120
+      ],
+      "play": "once",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "reversedAs": "stand",
+      "sha256": "73fb15cd46566a05b2e5c20b6774e8ce4d33d58d98218f2fd2b717caacc962ca"
+    },
+    "sit_watch": {
+      "row": 5,
+      "frames": [
+        4000,
+        120
+      ],
+      "play": "loop",
+      "clock": "mixed",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "attach": {
+        "back": [
+          [
+            11,
+            31
+          ],
+          [
+            11,
+            31
+          ]
+        ]
+      },
+      "sha256": "06bd2c099eb8ec04947eff9e8faabf0a370918b221e9a3a0a1d050858383449d"
+    },
+    "fall_asleep": {
+      "row": 6,
+      "frames": [
+        200,
+        200
+      ],
+      "play": "once",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "reversedAs": "wake",
+      "sha256": "b66e11fc41acb3bc34f706385a575d06bf5dba4e39d6242f56850445143b2bcb"
+    },
+    "sleep": {
+      "row": 7,
+      "frames": [
+        1200,
+        1200,
+        1200
+      ],
+      "play": "loop",
+      "clock": "slow",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "e4c7b374317cce3e0f76b86f965b687e8b21c18dfaf4e1ea3eb4451726d304f7"
+    },
+    "sulk": {
+      "row": 8,
+      "frames": [
+        2000,
+        2000
+      ],
+      "play": "loop",
+      "clock": "slow",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "9894b951cabfb51a26e192e18e06e70a7f2e9cc8868b7a5abd224b2e9e1df43a"
+    },
+    "eat": {
+      "row": 9,
+      "frames": [
+        140,
+        140,
+        140,
+        140
+      ],
+      "play": 2,
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "603845b1a69705f2d4f6f63efd40955eee97fa53f3c0291c04814f8f36e40573"
+    },
+    "petted": {
+      "row": 10,
+      "frames": [
+        130,
+        130,
+        130
+      ],
+      "play": 2,
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "653103d43c5b988eaca81403848a6b49aa9238fcb9a027341185b34bfbc3b101"
+    },
+    "picked_up": {
+      "row": 11,
+      "frames": [
+        250,
+        250
+      ],
+      "play": "loop",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "airborne": true,
+      "sha256": "9137ee4874c5ad80425edd969dc384d2d68f7752de0b91fd1b64ca0b980bb24a"
+    },
+    "fall": {
+      "row": 12,
+      "frames": [
+        100,
+        100
+      ],
+      "play": "loop",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "airborne": true,
+      "sha256": "e4f3978d7bec056e06e170162432a379bb02e20fe853e0bf6e5b316d1ad59a94"
+    },
+    "land": {
+      "row": 13,
+      "frames": [
+        70,
+        90,
+        110
+      ],
+      "play": "once",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 1,
+      "status": "approved",
+      "sha256": "67e2e53a4c240ca3f4f8fbe8a08ab7d36ba00231c37da81f09120d7b9653a6ef"
+    },
+    "dance": {
+      "row": 14,
+      "frames": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "play": "loop",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 2,
+      "status": "approved",
+      "sha256": "e7e00007b7e278704d9f0cda7fac6ef668901b5254e4241f0347aa36a3242198"
+    },
+    "raise_sign": {
+      "row": 15,
+      "frames": [
+        100,
+        100
+      ],
+      "play": "once",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 2,
+      "status": "approved",
+      "attach": {
+        "sign": [
+          [
+            33,
+            15
+          ],
+          [
+            35,
+            9
+          ]
+        ]
+      },
+      "sha256": "8c20a6934b1fada4d9b2b488925bfcc1d9023acf216e1a09e30adedec8646d12"
+    },
+    "hold_sign": {
+      "row": 16,
+      "frames": [
+        1500,
+        1500
+      ],
+      "play": "loop",
+      "clock": "slow",
+      "mirror": true,
+      "phase": 2,
+      "status": "approved",
+      "attach": {
+        "sign": [
+          [
+            35,
+            9
+          ],
+          [
+            35,
+            8
+          ]
+        ]
+      },
+      "sha256": "fe856478d8689c5866ac7ad2398790e72d5786ad9d95ccec850cae118be3bc88"
+    },
+    "run_sign": {
+      "row": 17,
+      "frames": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "play": "loop",
+      "clock": "fast",
+      "mirror": true,
+      "phase": 3,
+      "status": "approved",
+      "strideWidth": 12,
+      "attach": {
+        "sign": [
+          [
+            35,
+            9
+          ],
+          [
+            35,
+            8
+          ],
+          [
+            35,
+            8
+          ],
+          [
+            35,
+            9
+          ],
+          [
+            35,
+            8
+          ],
+          [
+            35,
+            8
+          ]
+        ]
+      },
+      "sha256": "6dd89b56745a70c2e77e89d97088c0cef5146acc119a498847cb9501724fdffd"
+    },
+    "cheer": {
+      "row": 18,
+      "frames": [
+        110,
+        110,
+        110,
+        110
+      ],
+      "play": 3,
+      "clock": "fast",
+      "mirror": true,
+      "phase": 3,
+      "status": "approved",
+      "airborneFrames": [
+        1,
+        2,
+        3
+      ],
+      "sha256": "acbea6f8c3c3761c22fb5b18f2857a7997801df93f2f43ac5cfe929abfb46f21"
+    },
+    "point": {
+      "row": 19,
+      "frames": [
+        100,
+        1200,
+        1200
+      ],
+      "play": "once",
+      "clock": "mixed",
+      "mirror": true,
+      "phase": 3,
+      "status": "approved",
+      "sha256": "b5d5d4562fb4acbea492fbfc6e569935a04a19a116f8b73a4d6a7f7fb0bdddae"
+    }
+  },
+  "props": {
+    "mailbag_full": {
+      "row": 20,
+      "column": 0,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 5
+      },
+      "phase": 4,
+      "status": "approved",
+      "sha256": "4ffe3765e150e988ccab4294ceee7cf66e97b695da9b224570594706721e3cee"
+    },
+    "mailbag_empty": {
+      "row": 20,
+      "column": 1,
+      "w": 16,
+      "h": 16,
+      "pivot": {
+        "x": 8,
+        "y": 5
+      },
+      "phase": 4,
+      "status": "approved",
+      "sha256": "4ffe3765e150e988ccab4294ceee7cf66e97b695da9b224570594706721e3cee"
+    }
+  }
+}

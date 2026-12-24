@@ -35,3 +35,6 @@ __pycache__/
 
 # Pictures rendered for pull requests (npm run frames)
 .review-frames/
+
+# Sprite review previews written by tools/art/gen_sheet.py
+.art-preview/
