@@ -20,6 +20,22 @@ describe('host element', () => {
     controller = undefined;
   });
 
+  it('does not throw when the document has no root element for a moment', async () => {
+    const empty = document.implementation.createHTMLDocument('');
+    const root = empty.documentElement;
+    root.remove();
+    const emptyController = createHostController(empty);
+
+    expect(() => emptyController.mount()).not.toThrow();
+    expect(empty.querySelectorAll(HOST_TAG)).toHaveLength(0);
+
+    // The page rebuilds its root: the host arrives with it.
+    empty.append(root);
+    await settle();
+    expect(empty.querySelectorAll(HOST_TAG)).toHaveLength(1);
+    emptyController.destroy();
+  });
+
   it('adds nothing until it is mounted', () => {
     controller = createHostController(document);
     expect(hosts()).toHaveLength(0);

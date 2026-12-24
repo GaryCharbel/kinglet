@@ -110,9 +110,14 @@ export function createHostController(
   };
 
   const attach = (): void => {
+    // A page can leave the document without a root element for a moment
+    // (it is emptied, then rebuilt). Nothing to attach to: wait for the next
+    // change.
     host ??= buildHost(doc);
+    const root: Element | null = doc.documentElement;
+    if (root === null) return;
     removeOthers();
-    doc.documentElement.append(host);
+    root.append(host);
   };
 
   const destroy = (): void => {
@@ -129,7 +134,8 @@ export function createHostController(
     // the host being removed, and the document, to notice the root element
     // itself being replaced.
     observer.observe(doc, { childList: true });
-    observer.observe(doc.documentElement, { childList: true });
+    const root: Element | null = doc.documentElement;
+    if (root !== null) observer.observe(root, { childList: true });
   };
 
   const onPageChanged = (): void => {

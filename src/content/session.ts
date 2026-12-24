@@ -144,8 +144,8 @@ export function startSession(deps: SessionDeps): () => void {
   });
   if (ended) {
     // The extension was already gone when the session started.
-    stopWatching();
-    closeLink();
+    quietly(stopWatching);
+    quietly(closeLink);
     return end;
   }
   doc.addEventListener('visibilitychange', onVisibilityChange, {
