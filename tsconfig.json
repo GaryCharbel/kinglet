@@ -6,6 +6,7 @@
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
     "exactOptionalPropertyTypes": true,
+    "erasableSyntaxOnly": true,
     "allowJs": true,
     "checkJs": false
   }
