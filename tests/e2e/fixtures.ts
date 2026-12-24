@@ -8,6 +8,11 @@ import {
   type Page,
 } from '@playwright/test';
 
+import { resolvePort } from './port.mjs';
+
+/** The fixture server's port for this test run (see port.mjs). */
+export const PORT = resolvePort().port;
+
 /** The `e2e` build: identical code, local stand-in hosts (see wxt.config.ts). */
 export const KINGLET = resolve('.output/chrome-mv3-e2e');
 export const RIVAL = resolve('tests/e2e/rival-extension');
@@ -15,7 +20,8 @@ export const RIVAL = resolve('tests/e2e/rival-extension');
 export const HOST_TAG = 'kinglet-root';
 export const SITES = ['twitch', 'youtube', 'github'] as const;
 export type Site = (typeof SITES)[number];
-export const siteUrl = (site: Site): string => `http://${site}.localhost:4173/`;
+export const siteUrl = (site: Site): string =>
+  `http://${site}.localhost:${PORT}/`;
 
 export async function launch(extensions: string[]): Promise<BrowserContext> {
   if (extensions.includes(KINGLET) && !existsSync(KINGLET)) {
@@ -35,7 +41,12 @@ export async function launch(extensions: string[]): Promise<BrowserContext> {
 }
 
 /** Inside an extension's service worker, where this code is evaluated. */
-declare const chrome: { runtime: { getManifest(): { name: string } } };
+declare global {
+  // Inside an extension's service worker, where test code is evaluated.
+  const chrome: {
+    runtime: { getManifest(): { name: string }; reload(): void };
+  };
+}
 
 /** The id of the loaded extension called `name` in its manifest. */
 export async function extensionId(

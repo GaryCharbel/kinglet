@@ -8,7 +8,10 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PORT = 4173;
+import { resolvePort } from './port.mjs';
+
+const PORT = resolvePort().port;
+
 export const SITES = ['twitch', 'youtube', 'github'];
 
 const root = resolve(fileURLToPath(new URL('../fixtures', import.meta.url)));

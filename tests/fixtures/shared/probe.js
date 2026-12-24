@@ -40,8 +40,6 @@
 
   window.addEventListener('message', function (event) {
     var data = event.data;
-    probe.messages.push(
-      typeof data === 'string' ? data : JSON.stringify(data),
-    );
+    probe.messages.push(typeof data === 'string' ? data : JSON.stringify(data));
   });
 })();
